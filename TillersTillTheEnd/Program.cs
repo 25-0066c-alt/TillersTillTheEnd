@@ -15,10 +15,10 @@ namespace TillersTillTheEnd
             private static readonly string UsersFilePath = "users.txt";
             protected int userID;
             protected string name;
-            private string contactNumber;
-            private string email;
-            private string password;
-            private string role;
+            protected string contactNumber;
+            protected string email;
+            protected string password;
+            protected string role;
 
             //extra attributes so we know who logged in
             private string loggedInUserId = "";
@@ -188,13 +188,22 @@ namespace TillersTillTheEnd
         {
             private string harvesterID;
             private string produceLocation;
+            private int nextProduceID = 1;
+            private List<Produce> produceList = new List<Produce>();
 
             public Harvester(int userID, string name, string contactNumber, string email, string password, string harvesterID, string produceLocation, string role) : base(userID, name, contactNumber, email, password, role)
             {
+                this.userID = userID;
+                this.name = name;
+                this.contactNumber = contactNumber;
+                this.email = email;
+                this.password = password;
                 this.harvesterID = harvesterID;
                 this.produceLocation = produceLocation;
+                this.role = role;
             }
 
+            //Order Related Stuff
             public void CreateOrder()
             {
             }
@@ -211,7 +220,207 @@ namespace TillersTillTheEnd
             {
             }
 
+            //Produce Related Stuff
             public void ViewProduce()
+            {
+                while (true)
+                {
+                    Console.WriteLine("Your Produce:");
+                    for (int i = 0; i < produceList.Count; i++) 
+                    {
+                        //will add a more information and ui eventually
+                        Console.WriteLine(produceList[i].produceName);
+                    }
+                    Console.WriteLine("==============");
+                    Console.WriteLine("1. Add Produce");
+                    Console.WriteLine("2. Remove Produce");
+                    Console.WriteLine("3. Update Produce");
+                    Console.WriteLine("4. Create Order");
+                    Console.WriteLine("5. Exit");
+                    Console.Write("Choose an option: ");
+
+                    string choice = Console.ReadLine() ?? "";
+                    Console.WriteLine();
+
+                    switch (choice)
+                    {
+                        case "1":
+                            AddProduce();
+                            break;
+
+                        case "2":
+                            RemoveProduce();
+                            break;
+
+                        case "3":
+                            UpdateProduce();
+                            break;
+                        case "4":
+                            CreateOrder();
+                            return;
+                        case "5":
+                            Console.WriteLine("Exiting...");
+                            return;
+
+                        default:
+                            Console.WriteLine("Invalid option. Please enter 1 to 4.\n");
+                            break;
+                    }
+                }
+            }
+
+            public void AddProduce()
+            {
+                //tracks which step for adding of produce.
+                int step = 1;
+                string produceName = "";
+                decimal price = 0;
+                double quantity = 0;
+                DateTime harvestDate = DateTime.Today;
+                string availabilityStatus = "Available";
+
+                //adds produce and validates each part
+                while (true)
+                {
+                    if (step == 1)
+                    {
+                        Console.Write("Enter Produce Name: ");
+                        produceName = Console.ReadLine() ?? "";
+
+                        if (string.IsNullOrWhiteSpace(produceName))
+                        {
+                            Console.WriteLine("Invalid name.");
+                            continue;
+                        }
+
+                        step++;
+                    }
+                    else if (step == 2)
+                    {
+                        Console.Write("Enter Price (or B to go back): ");
+                        string input = Console.ReadLine() ?? "";
+
+                        if (input.ToUpper() == "B")
+                        {
+                            step--;
+                            continue;
+                        }
+
+                        if (!decimal.TryParse(input, out price) || price <= 0)
+                        {
+                            Console.WriteLine("Invalid price.");
+                            continue;
+                        }
+
+                        step++;
+                    }
+                    else if (step == 3)
+                    {
+                        Console.Write("Enter Quantity(in KG) (or B to go back): ");
+                        string input = Console.ReadLine() ?? "";
+
+                        if (input.ToUpper() == "B")
+                        {
+                            step--;
+                            continue;
+                        }
+
+                        if (!double.TryParse(input, out quantity) || quantity <= 0)
+                        {
+                            Console.WriteLine("Invalid quantity.");
+                            continue;
+                        }
+
+                        step++;
+                    }
+                    else if (step == 4) 
+                    {
+                        Console.Write("Enter Harvest Date (DD/MM/YYYY): ");
+                        string input = Console.ReadLine() ?? "";
+
+                        if (DateTime.TryParseExact(
+                            input,
+                            "dd/MM/yyyy",
+                            null,
+                            System.Globalization.DateTimeStyles.None,
+                            out harvestDate))
+                        {
+                            break;
+                        }
+
+                        Console.WriteLine("Invalid date. Please try again.\n");
+                    }
+                    else if (step == 5) 
+                    { 
+
+                    }
+                }
+
+                Produce newProduce = new Produce(
+                    nextProduceID,
+                    Convert.ToInt32(harvesterID),
+                    produceName,
+                    price,
+                    quantity,
+                    harvestDate,
+                    availabilityStatus
+                );
+
+                produceList.Add(newProduce);
+                nextProduceID++;
+
+                Console.WriteLine("Produce successfully added!");
+            }
+
+            public void RemoveProduce()
+            {
+                {
+                    if (produceList.Count == 0)
+                    {
+                        Console.WriteLine("You currently have no produce listed.\n");
+                        return;
+                    }
+
+                    Console.WriteLine("===== YOUR PRODUCE =====");
+
+                    foreach (Produce produce in produceList)
+                    {
+                        //will be changed similar to line 232
+                        Console.WriteLine($"Produce ID: {produce.produceID}");
+                        Console.WriteLine($"Produce Name: {produce.produceName}");
+                    }
+
+                    Console.Write("\nEnter Produce ID to remove (or B to go back): ");
+                    string input = Console.ReadLine() ?? "";
+
+                    if (input.ToUpper() == "B")
+                    {
+                        return;
+                    }
+
+                    if (!int.TryParse(input, out int produceID))
+                    {
+                        Console.WriteLine("Invalid ID.\n");
+                        return;
+                    }
+
+                    Produce produceToRemove = produceList.FirstOrDefault(
+                        p => p.produceID == produceID
+                    );
+
+                    if (produceToRemove != null)
+                    {
+                        produceList.Remove(produceToRemove);
+                        Console.WriteLine("Produce successfully removed!\n");
+                    }
+                    else
+                    {
+                        Console.WriteLine("Produce ID not found.\n");
+                    }
+                }
+            }
+
+            public void UpdateProduce()
             {
             }
         }
@@ -223,8 +432,15 @@ namespace TillersTillTheEnd
 
             public LGU(int userID, string name, string contactNumber, string email, string password, string psgc_code, string lguLocation, string role) : base(userID, name, contactNumber, email, password, role)
             {
+                this.userID = userID;
+                this.name = name;
+                this.contactNumber = contactNumber;
+                this.email = email;
+                this.password = password;
                 this.psgc_code = psgc_code;
                 this.lguLocation = lguLocation;
+                this.role = role;
+                
             }
 
             public void ViewCompletedOrders()
@@ -236,13 +452,20 @@ namespace TillersTillTheEnd
             }
         }
 
-        public class Trucker : User
+        public class Driver : User
         {
-            private string truckerLicense;
+            private string driverLicense;
 
-            public Trucker(int userID, string name, string contactNumber, string email, string password, string truckerLicense, string role) : base(userID, name, contactNumber, email, password, role)
+            public Driver(int userID, string name, string contactNumber, string email, string password, string driverLicense, string role) : base(userID, name, contactNumber, email, password, role)
             {
-                this.truckerLicense = truckerLicense;
+                this.userID = userID;
+                this.name = name;
+                this.contactNumber = contactNumber;
+                this.email = email;
+                this.password = password;
+                this.driverLicense = driverLicense;
+                this.role = role;
+                
             }
             public void ViewOrders()
             {
@@ -266,41 +489,37 @@ namespace TillersTillTheEnd
         }
         public class Truck
         {
-            private int truckerID;
+            private int driverID;
             private int truckID;
             private string plateNumber;
             private string model;
             private string truckType;
             private decimal capacity;
 
-            public Truck()
+            public Truck(int driverID, int truckID, string plateNumber, string model, string truckType, decimal Capacity)
             {
+                
             }
         }
         public class Produce
         {
-            private int produceID;
+            public int produceID { get; private set; }
             private int harvesterID;
-            private string produceName;
+            public string produceName { get;  private set; }
             private decimal pricePerUnit;
             private double quantity;
             private DateTime harvestDate;
             private string availabilityStatus;
 
-            public Produce()
+            public Produce(int produceID, int harvesterID, string produceName, decimal pricePerUnit, double quantity, DateTime harvestDate, string availabilityStatus)
             {
-            }
-
-            public void AddProduce()
-            {
-            }
-
-            public void RemoveProduce()
-            {
-            }
-
-            public void UpdateProduce()
-            {
+                this.produceID = produceID;
+                this.harvesterID = harvesterID;
+                this.produceName = produceName;
+                this.pricePerUnit = pricePerUnit;
+                this.quantity = quantity;
+                this.harvestDate = harvestDate;
+                this.availabilityStatus = availabilityStatus;
             }
         }
 
@@ -308,7 +527,7 @@ namespace TillersTillTheEnd
         {
             private int orderID;
             private int harvesterID;
-            private int truckerID;
+            private int driverID;
             private string plateNumber;
             private int produceID;
             private double quantityOrdered;
@@ -343,7 +562,7 @@ namespace TillersTillTheEnd
         {
             private int tripID;
             private int orderID;
-            private int truckerID;
+            private int driverID;
             private DateTime departureDate;
             private DateTime arrivalDate;
             private string pickupLocation;
@@ -368,43 +587,9 @@ namespace TillersTillTheEnd
         }
         static void Main(string[] args)
         {
-            //THIS IS FOR A TEST, THIS IS NOT FINAL 
-            Harvester session = new Harvester(0, "", "", "", "", "", "", "");
-
-            while (true)
-            {
-                Console.WriteLine("1. Register");
-                Console.WriteLine("2. Login");
-                Console.WriteLine("3. Logout");
-                Console.WriteLine("4. Exit");
-                Console.Write("Choose an option: ");
-
-                string choice = Console.ReadLine() ?? "";
-                Console.WriteLine();
-
-                switch (choice)
-                {
-                    case "1":
-                        session.Registration("", "", "", "", "", "");
-                        break;
-
-                    case "2":
-                        session.Login("", "");
-                        break;
-
-                    case "3":
-                        session.Logout();
-                        break;
-
-                    case "4":
-                        Console.WriteLine("Exiting...");
-                        return;
-
-                    default:
-                        Console.WriteLine("Invalid option. Please enter 1 to 4.\n");
-                        break;
-                }
-            }
+            Harvester test = new Harvester(1, "a", "+63", "b", "c", "1", "house", "farmer");
+            test.ViewProduce();
+            
         }
     }
 }
