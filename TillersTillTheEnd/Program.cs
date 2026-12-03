@@ -419,9 +419,48 @@ namespace TillersTillTheEnd
                     }
                 }
             }
-
-            public void UpdateProduce()
+            public void UpdateProduce() 
             {
+                if (produceList.Count == 0)
+                {
+                    Console.WriteLine("You currently have no produce listed.\n");
+                    return;
+                }
+
+                while (true)
+                {
+                    Console.WriteLine("===== YOUR PRODUCE =====");
+                    foreach (Produce produce in produceList)
+                    {
+                        Console.WriteLine(produce.GetSummary());
+                    }
+
+                    Console.Write("\nEnter Produce ID to update (or B to go back): ");
+                    string idInput = Console.ReadLine() ?? "";
+
+                    if (idInput.ToUpper() == "B")
+                    {
+                        return;
+                    }
+
+                    if (!int.TryParse(idInput, out int produceID))
+                    {
+                        Console.WriteLine("Invalid ID. Please enter a number.\n");
+                        continue;
+                    }
+
+                    Produce selectedProduce = produceList.FirstOrDefault(p => p.produceID == produceID);
+
+                    if (selectedProduce == null)
+                    {
+                        Console.WriteLine("Produce ID not found.\n");
+                        continue;
+                    }
+
+                    // Delegate the editing process to the Produce object itself
+                    selectedProduce.Update();
+                    return;
+                }
             }
         }
 
@@ -504,12 +543,12 @@ namespace TillersTillTheEnd
         public class Produce
         {
             public int produceID { get; private set; }
-            private int harvesterID;
+            public int harvesterID { get; private set; }
             public string produceName { get;  private set; }
-            private decimal pricePerUnit;
-            private double quantity;
-            private DateTime harvestDate;
-            private string availabilityStatus;
+            public decimal pricePerUnit { get; private set; }
+            public double quantity { get; private set; }
+            public DateTime harvestDate { get; private set; }
+            public string availabilityStatus { get; private set; }
 
             public Produce(int produceID, int harvesterID, string produceName, decimal pricePerUnit, double quantity, DateTime harvestDate, string availabilityStatus)
             {
@@ -520,6 +559,153 @@ namespace TillersTillTheEnd
                 this.quantity = quantity;
                 this.harvestDate = harvestDate;
                 this.availabilityStatus = availabilityStatus;
+            }
+            public string GetSummary()
+            {
+                return $"ID: {produceID} | Name: {produceName} | Price: {pricePerUnit} | Qty: {quantity}kg | Date: {harvestDate:dd/MM/yyyy} | Status: {availabilityStatus}";
+            }
+
+            public void Update()
+            {
+                while (true)
+                {
+                    Console.WriteLine($"\nEditing '{produceName}' (ID: {produceID})");
+                    Console.WriteLine("1. Produce Name");
+                    Console.WriteLine("2. Price per Unit");
+                    Console.WriteLine("3. Quantity (in KG)");
+                    Console.WriteLine("4. Harvest Date");
+                    Console.WriteLine("5. Availability Status");
+                    Console.WriteLine("6. Back to Menu");
+                    Console.Write("Select field to edit: ");
+
+                    string fieldChoice = Console.ReadLine() ?? "";
+                    Console.WriteLine();
+
+                    switch (fieldChoice)
+                    {
+                        case "1": // Produce Name
+                            Console.Write($"Current Name: {produceName}\nEnter new Name (or B to cancel): ");
+                            string newName = Console.ReadLine() ?? "";
+                            if (newName.ToUpper() == "B") break;
+
+                            if (string.IsNullOrWhiteSpace(newName))
+                            {
+                                Console.WriteLine("Invalid name.");
+                                break;
+                            }
+
+                            if (ConfirmUpdate("Produce Name", produceName, newName))
+                            {
+                                produceName = newName;
+                            }
+                            break;
+
+                        case "2": // Price
+                            Console.Write($"Current Price: {pricePerUnit}\nEnter new Price (or B to cancel): ");
+                            string priceInput = Console.ReadLine() ?? "";
+                            if (priceInput.ToUpper() == "B") break;
+
+                            if (!decimal.TryParse(priceInput, out decimal newPrice) || newPrice <= 0)
+                            {
+                                Console.WriteLine("Invalid price.");
+                                break;
+                            }
+
+                            if (ConfirmUpdate("Price", pricePerUnit.ToString(), newPrice.ToString()))
+                            {
+                                pricePerUnit = newPrice;
+                            }
+                            break;
+
+                        case "3": // Quantity
+                            Console.Write($"Current Quantity: {quantity}kg\nEnter new Quantity in KG (or B to cancel): ");
+                            string qtyInput = Console.ReadLine() ?? "";
+                            if (qtyInput.ToUpper() == "B") break;
+
+                            if (!double.TryParse(qtyInput, out double newQty) || newQty <= 0)
+                            {
+                                Console.WriteLine("Invalid quantity.");
+                                break;
+                            }
+
+                            if (ConfirmUpdate("Quantity", $"{quantity}kg", $"{newQty}kg"))
+                            {
+                                quantity = newQty;
+                            }
+                            break;
+
+                        case "4": // Harvest Date
+                            Console.Write($"Current Harvest Date: {harvestDate:dd/MM/yyyy}\nEnter new Harvest Date (DD/MM/YYYY) (or B to cancel): ");
+                            string dateInput = Console.ReadLine() ?? "";
+                            if (dateInput.ToUpper() == "B") break;
+
+                            if (!DateTime.TryParseExact(dateInput, "dd/MM/yyyy", null, System.Globalization.DateTimeStyles.None, out DateTime newDate))
+                            {
+                                Console.WriteLine("Invalid date format.");
+                                break;
+                            }
+
+                            if (ConfirmUpdate("Harvest Date", harvestDate.ToString("dd/MM/yyyy"), newDate.ToString("dd/MM/yyyy")))
+                            {
+                                harvestDate = newDate;
+                            }
+                            break;
+
+                        case "5": // Availability Status
+                            Console.WriteLine($"Current Status: {availabilityStatus}");
+                            Console.WriteLine("1. Available");
+                            Console.WriteLine("2. Out of Stock");
+                            Console.Write("Select new status (or B to cancel): ");
+                            string statusInput = Console.ReadLine() ?? "";
+                            if (statusInput.ToUpper() == "B") break;
+
+                            string newStatus = statusInput == "1" ? "Available" :
+                                               statusInput == "2" ? "Out of Stock" : "";
+
+                            if (string.IsNullOrEmpty(newStatus))
+                            {
+                                Console.WriteLine("Invalid status option.");
+                                break;
+                            }
+
+                            if (ConfirmUpdate("Availability Status", availabilityStatus, newStatus))
+                            {
+                                availabilityStatus = newStatus;
+                            }
+                            break;
+
+                        case "6":
+                            return;
+
+                        default:
+                            Console.WriteLine("Invalid option. Please enter 1 to 6.");
+                            break;
+                    }
+                }
+            }
+
+            private bool ConfirmUpdate(string fieldName, string oldValue, string newValue)
+            {
+                while (true)
+                {
+                    Console.Write($"\nConfirm change {fieldName} from '{oldValue}' to '{newValue}'? (Y/N): ");
+                    string confirm = (Console.ReadLine() ?? "").Trim().ToUpper();
+
+                    if (confirm == "Y")
+                    {
+                        Console.WriteLine($"{fieldName} successfully updated!\n");
+                        return true;
+                    }
+                    else if (confirm == "N")
+                    {
+                        Console.WriteLine("Update cancelled.\n");
+                        return false;
+                    }
+                    else
+                    {
+                        Console.WriteLine("Please enter Y or N.");
+                    }
+                }
             }
         }
 
