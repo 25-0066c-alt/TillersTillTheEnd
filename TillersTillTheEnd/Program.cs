@@ -225,13 +225,21 @@ namespace TillersTillTheEnd
             {
                 while (true)
                 {
-                    Console.WriteLine("Your Produce:");
-                    for (int i = 0; i < produceList.Count; i++) 
+                    Console.WriteLine("===== YOUR PRODUCE =====");
+
+                    if (produceList.Count == 0)
                     {
-                        //will add a more information and ui eventually
-                        Console.WriteLine(produceList[i].produceName);
+                        Console.WriteLine("You currently have no produce listed.\n");
                     }
-                    Console.WriteLine("==============");
+                    else
+                    {
+                        foreach (Produce produce in produceList)
+                        {
+                            Console.WriteLine(produce.GetSummary());
+                        }
+                    }
+
+                    Console.WriteLine("========================");
                     Console.WriteLine("1. Add Produce");
                     Console.WriteLine("2. Remove Produce");
                     Console.WriteLine("3. Update Produce");
@@ -255,15 +263,17 @@ namespace TillersTillTheEnd
                         case "3":
                             UpdateProduce();
                             break;
+
                         case "4":
                             CreateOrder();
                             return;
+
                         case "5":
                             Console.WriteLine("Exiting...");
                             return;
 
                         default:
-                            Console.WriteLine("Invalid option. Please enter 1 to 4.\n");
+                            Console.WriteLine("Invalid option. Please enter 1 to 5.\n");
                             break;
                     }
                 }
@@ -271,89 +281,74 @@ namespace TillersTillTheEnd
 
             public void AddProduce()
             {
-                //tracks which step for adding of produce.
-                int step = 1;
                 string produceName = "";
                 decimal price = 0;
                 double quantity = 0;
                 DateTime harvestDate = DateTime.Today;
                 string availabilityStatus = "Available";
 
-                //adds produce and validates each part
+                // Produce Name
                 while (true)
                 {
-                    if (step == 1)
+                    Console.Write("Enter Produce Name: ");
+                    produceName = Console.ReadLine() ?? "";
+
+                    if (string.IsNullOrWhiteSpace(produceName))
                     {
-                        Console.Write("Enter Produce Name: ");
-                        produceName = Console.ReadLine() ?? "";
-
-                        if (string.IsNullOrWhiteSpace(produceName))
-                        {
-                            Console.WriteLine("Invalid name.");
-                            continue;
-                        }
-
-                        step++;
+                        Console.WriteLine("Invalid name.\n");
+                        continue;
                     }
-                    else if (step == 2)
+
+                    break;
+                }
+
+                // Price
+                while (true)
+                {
+                    Console.Write("Enter Price per KG: ");
+                    string input = Console.ReadLine() ?? "";
+
+                    if (!decimal.TryParse(input, out price) || price <= 0)
                     {
-                        Console.Write("Enter Price (or B to go back): ");
-                        string input = Console.ReadLine() ?? "";
-
-                        if (input.ToUpper() == "B")
-                        {
-                            step--;
-                            continue;
-                        }
-
-                        if (!decimal.TryParse(input, out price) || price <= 0)
-                        {
-                            Console.WriteLine("Invalid price.");
-                            continue;
-                        }
-
-                        step++;
+                        Console.WriteLine("Invalid price.\n");
+                        continue;
                     }
-                    else if (step == 3)
+
+                    break;
+                }
+
+                // Quantity
+                while (true)
+                {
+                    Console.Write("Enter Quantity (in KG): ");
+                    string input = Console.ReadLine() ?? "";
+
+                    if (!double.TryParse(input, out quantity) || quantity <= 0)
                     {
-                        Console.Write("Enter Quantity(in KG) (or B to go back): ");
-                        string input = Console.ReadLine() ?? "";
-
-                        if (input.ToUpper() == "B")
-                        {
-                            step--;
-                            continue;
-                        }
-
-                        if (!double.TryParse(input, out quantity) || quantity <= 0)
-                        {
-                            Console.WriteLine("Invalid quantity.");
-                            continue;
-                        }
-
-                        step++;
+                        Console.WriteLine("Invalid quantity.\n");
+                        continue;
                     }
-                    else if (step == 4) 
+
+                    break;
+                }
+
+                // Harvest Date
+                while (true)
+                {
+                    Console.Write("Enter Harvest Date (DD/MM/YYYY): ");
+                    string input = Console.ReadLine() ?? "";
+
+                    if (DateTime.TryParseExact(
+                        input,
+                        "dd/MM/yyyy",
+                        null,
+                        System.Globalization.DateTimeStyles.None,
+                        out harvestDate))
                     {
-                        Console.Write("Enter Harvest Date (DD/MM/YYYY): ");
-                        string input = Console.ReadLine() ?? "";
-
-                        if (DateTime.TryParseExact(
-                            input,
-                            "dd/MM/yyyy",
-                            null,
-                            System.Globalization.DateTimeStyles.None,
-                            out harvestDate))
-                        {
-                            break;
-                        }
-
-                        Console.WriteLine("Invalid date. Please try again.\n");
+                        break;
                     }
-                    else if (step == 5) 
-                    { 
 
-                    }
+                    Console.WriteLine("Invalid date. Please try again.\n");
                 }
 
                 Produce newProduce = new Produce(
@@ -369,57 +364,54 @@ namespace TillersTillTheEnd
                 produceList.Add(newProduce);
                 nextProduceID++;
 
-                Console.WriteLine("Produce successfully added!");
+                Console.WriteLine("\nProduce successfully added!\n");
             }
 
             public void RemoveProduce()
             {
+                if (produceList.Count == 0)
                 {
-                    if (produceList.Count == 0)
-                    {
-                        Console.WriteLine("You currently have no produce listed.\n");
-                        return;
-                    }
+                    Console.WriteLine("You currently have no produce listed.\n");
+                    return;
+                }
 
-                    Console.WriteLine("===== YOUR PRODUCE =====");
+                Console.WriteLine("===== YOUR PRODUCE =====");
 
-                    foreach (Produce produce in produceList)
-                    {
-                        //will be changed similar to line 232
-                        Console.WriteLine($"Produce ID: {produce.produceID}");
-                        Console.WriteLine($"Produce Name: {produce.produceName}");
-                    }
+                foreach (Produce produce in produceList)
+                {
+                    Console.WriteLine(produce.GetSummary());
+                }
 
-                    Console.Write("\nEnter Produce ID to remove (or B to go back): ");
-                    string input = Console.ReadLine() ?? "";
+                Console.Write("\nEnter Produce ID to remove (or B to go back): ");
+                string input = Console.ReadLine() ?? "";
 
-                    if (input.ToUpper() == "B")
-                    {
-                        return;
-                    }
+                if (input.ToUpper() == "B")
+                {
+                    return;
+                }
 
-                    if (!int.TryParse(input, out int produceID))
-                    {
-                        Console.WriteLine("Invalid ID.\n");
-                        return;
-                    }
+                if (!int.TryParse(input, out int produceID))
+                {
+                    Console.WriteLine("Invalid ID.\n");
+                    return;
+                }
 
-                    Produce produceToRemove = produceList.FirstOrDefault(
-                        p => p.produceID == produceID
-                    );
+                Produce produceToRemove = produceList.FirstOrDefault(
+                    p => p.produceID == produceID
+                );
 
-                    if (produceToRemove != null)
-                    {
-                        produceList.Remove(produceToRemove);
-                        Console.WriteLine("Produce successfully removed!\n");
-                    }
-                    else
-                    {
-                        Console.WriteLine("Produce ID not found.\n");
-                    }
+                if (produceToRemove != null)
+                {
+                    produceList.Remove(produceToRemove);
+                    Console.WriteLine("Produce successfully removed!\n");
+                }
+                else
+                {
+                    Console.WriteLine("Produce ID not found.\n");
                 }
             }
-            public void UpdateProduce() 
+
+            public void UpdateProduce()
             {
                 if (produceList.Count == 0)
                 {
@@ -430,26 +422,29 @@ namespace TillersTillTheEnd
                 while (true)
                 {
                     Console.WriteLine("===== YOUR PRODUCE =====");
+
                     foreach (Produce produce in produceList)
                     {
                         Console.WriteLine(produce.GetSummary());
                     }
 
                     Console.Write("\nEnter Produce ID to update (or B to go back): ");
-                    string idInput = Console.ReadLine() ?? "";
+                    string input = Console.ReadLine() ?? "";
 
-                    if (idInput.ToUpper() == "B")
+                    if (input.ToUpper() == "B")
                     {
                         return;
                     }
 
-                    if (!int.TryParse(idInput, out int produceID))
+                    if (!int.TryParse(input, out int produceID))
                     {
                         Console.WriteLine("Invalid ID. Please enter a number.\n");
                         continue;
                     }
 
-                    Produce selectedProduce = produceList.FirstOrDefault(p => p.produceID == produceID);
+                    Produce selectedProduce = produceList.FirstOrDefault(
+                        p => p.produceID == produceID
+                    );
 
                     if (selectedProduce == null)
                     {
@@ -457,7 +452,6 @@ namespace TillersTillTheEnd
                         continue;
                     }
 
-                    // Delegate the editing process to the Produce object itself
                     selectedProduce.Update();
                     return;
                 }
@@ -468,6 +462,8 @@ namespace TillersTillTheEnd
         {
             private string psgc_code;
             private string lguLocation;
+            private List<Vehicle> vehicleList = new List<Vehicle>();
+            private int nextVehicleID = 1;
 
             public LGU(int userID, string name, string contactNumber, string email, string password, string psgc_code, string lguLocation, string role) : base(userID, name, contactNumber, email, password, role)
             {
@@ -480,6 +476,232 @@ namespace TillersTillTheEnd
                 this.lguLocation = lguLocation;
                 this.role = role;
                 
+            }
+            public void ViewVehicles()
+            {
+                while (true)
+                {
+                    Console.WriteLine("===== YOUR VEHICLES =====");
+
+                    if (vehicleList.Count == 0)
+                    {
+                        Console.WriteLine("You currently have no vehicles registered.\n");
+                    }
+                    else
+                    {
+                        foreach (Vehicle vehicle in vehicleList)
+                        {
+                            Console.WriteLine(vehicle.GetSummary());
+                        }
+                    }
+
+                    Console.WriteLine("=========================");
+                    Console.WriteLine("1. Add Vehicle");
+                    Console.WriteLine("2. Remove Vehicle");
+                    Console.WriteLine("3. Update Vehicle");
+                    Console.WriteLine("4. Exit");
+                    Console.Write("Choose an option: ");
+
+                    string choice = Console.ReadLine() ?? "";
+                    Console.WriteLine();
+
+                    switch (choice)
+                    {
+                        case "1":
+                            AddVehicle();
+                            break;
+
+                        case "2":
+                            RemoveVehicle();
+                            break;
+
+                        case "3":
+                            UpdateVehicle();
+                            break;
+
+                        case "4":
+                            Console.WriteLine("Exiting...");
+                            return;
+
+                        default:
+                            Console.WriteLine("Invalid option. Please enter 1 to 4.\n");
+                            break;
+                    }
+                }
+            }
+
+            public void AddVehicle()
+            {
+                string plateNumber = "";
+                string model = "";
+                string vehicleType = "";
+                decimal capacity = 0;
+                string vehicleStatus = "Available";
+
+                // Vehicle Plate Number
+                while (true)
+                {
+                    Console.Write("Enter Plate Number: ");
+                    plateNumber = Console.ReadLine() ?? "";
+
+                    if (string.IsNullOrWhiteSpace(plateNumber))
+                    {
+                        Console.WriteLine("Invalid plate number.\n");
+                        continue;
+                    }
+
+                    break;
+                }
+
+                // Vehicle Model
+                while (true)
+                {
+                    Console.Write("Enter Vehicle Model: ");
+                    model = Console.ReadLine() ?? "";
+
+                    if (string.IsNullOrWhiteSpace(model))
+                    {
+                        Console.WriteLine("Invalid vehicle model.\n");
+                        continue;
+                    }
+
+                    break;
+                }
+
+                // Vehicle Type
+                while (true)
+                {
+                    Console.Write("Enter Vehicle Type: ");
+                    vehicleType = Console.ReadLine() ?? "";
+
+                    if (string.IsNullOrWhiteSpace(vehicleType))
+                    {
+                        Console.WriteLine("Invalid vehicle type.\n");
+                        continue;
+                    }
+
+                    break;
+                }
+
+                // Vehicle Capacity
+                while (true)
+                {
+                    Console.Write("Enter Vehicle Capacity (in KG): ");
+                    string input = Console.ReadLine() ?? "";
+
+                    if (!decimal.TryParse(input, out capacity) || capacity <= 0)
+                    {
+                        Console.WriteLine("Invalid capacity. Please enter a positive number.\n");
+                        continue;
+                    }
+
+                    break;
+                }
+
+                Vehicle newVehicle = new Vehicle(
+                    userID,
+                    nextVehicleID,
+                    plateNumber,
+                    model,
+                    vehicleType,
+                    capacity,
+                    vehicleStatus
+                );
+
+                vehicleList.Add(newVehicle);
+                nextVehicleID++;
+
+                Console.WriteLine("\nVehicle successfully registered!\n");
+            }
+
+            public void RemoveVehicle()
+            {
+                if (vehicleList.Count == 0)
+                {
+                    Console.WriteLine("You currently have no vehicles registered.\n");
+                    return;
+                }
+
+                Console.WriteLine("===== YOUR VEHICLES =====");
+
+                foreach (Vehicle vehicle in vehicleList)
+                {
+                    Console.WriteLine(vehicle.GetSummary());
+                }
+
+                Console.Write("\nEnter Vehicle ID to remove (or B to go back): ");
+                string input = Console.ReadLine() ?? "";
+
+                if (input.ToUpper() == "B")
+                {
+                    return;
+                }
+
+                if (!int.TryParse(input, out int vehicleID))
+                {
+                    Console.WriteLine("Invalid ID.\n");
+                    return;
+                }
+
+                Vehicle vehicleToRemove = vehicleList.FirstOrDefault(
+                    v => v.vehicleID == vehicleID
+                );
+
+                if (vehicleToRemove != null)
+                {
+                    vehicleList.Remove(vehicleToRemove);
+                    Console.WriteLine("Vehicle successfully removed!\n");
+                }
+                else
+                {
+                    Console.WriteLine("Vehicle ID not found.\n");
+                }
+            }
+
+            public void UpdateVehicle()
+            {
+                if (vehicleList.Count == 0)
+                {
+                    Console.WriteLine("You currently have no vehicles registered.\n");
+                    return;
+                }
+
+                while (true)
+                {
+                    Console.WriteLine("===== YOUR VEHICLES =====");
+
+                    foreach (Vehicle vehicle in vehicleList)
+                    {
+                        Console.WriteLine(vehicle.GetSummary());
+                    }
+
+                    Console.Write("\nEnter Vehicle ID to update (or B to go back): ");
+                    string idInput = Console.ReadLine() ?? "";
+
+                    if (idInput.ToUpper() == "B")
+                    {
+                        return;
+                    }
+
+                    if (!int.TryParse(idInput, out int vehicleID))
+                    {
+                        Console.WriteLine("Invalid ID. Please enter a number.\n");
+                        continue;
+                    }
+
+                    Vehicle selectedVehicle = vehicleList.FirstOrDefault(
+                        v => v.vehicleID == vehicleID
+                    );
+
+                    if (selectedVehicle == null)
+                    {
+                        Console.WriteLine("Vehicle ID not found.\n");
+                        continue;
+                    }
+
+                    selectedVehicle.Update();
+                    return;
+                }
             }
 
             public void ViewCompletedOrders()
@@ -526,31 +748,199 @@ namespace TillersTillTheEnd
             {
             }
         }
-        public class Truck
+        public class Vehicle
         {
-            private int driverID;
-            private int truckID;
-            private string plateNumber;
-            private string model;
-            private string truckType;
-            private decimal capacity;
+            public int lguID { get; private set; }
+            public int vehicleID { get; private set; }
+            public string plateNumber { get; private set; }
+            public string model { get; private set; }
+            public string vehicleType { get; private set; }
+            public decimal capacity { get; private set; }
+            public string vehicleStatus { get; private set; }
 
-            public Truck(int driverID, int truckID, string plateNumber, string model, string truckType, decimal Capacity)
+            public Vehicle(int lguID, int vehicleID, string plateNumber,
+                string model, string vehicleType, decimal capacity,
+                string vehicleStatus)
             {
-                
+                this.lguID = lguID;
+                this.vehicleID = vehicleID;
+                this.plateNumber = plateNumber;
+                this.model = model;
+                this.vehicleType = vehicleType;
+                this.capacity = capacity;
+                this.vehicleStatus = vehicleStatus;
             }
+
+            public string GetSummary()
+            {
+                return $"ID: {vehicleID} | Plate: {plateNumber} | " +
+                       $"Model: {model} | Type: {vehicleType} | " +
+                       $"Capacity: {capacity}kg | Status: {vehicleStatus}";
+            }
+
+            public void Update()
+            {
+                while (true)
+                {
+                    Console.WriteLine($"\nEditing Vehicle ID: {vehicleID}");
+                    Console.WriteLine("1. Plate Number");
+                    Console.WriteLine("2. Vehicle Model");
+                    Console.WriteLine("3. Vehicle Type");
+                    Console.WriteLine("4. Capacity (in KG)");
+                    Console.WriteLine("5. Vehicle Status");
+                    Console.WriteLine("6. Back to Menu");
+                    Console.Write("Select field to edit: ");
+
+                    string choice = Console.ReadLine() ?? "";
+                    Console.WriteLine();
+
+                    switch (choice)
+                    {
+                        case "1":
+                            Console.Write($"Current Plate Number: {plateNumber}\nEnter new Plate Number (or B to cancel): ");
+                            string newPlate = Console.ReadLine() ?? "";
+
+                            if (newPlate.ToUpper() == "B") break;
+
+                            if (string.IsNullOrWhiteSpace(newPlate))
+                            {
+                                Console.WriteLine("Invalid plate number.\n");
+                                break;
+                            }
+
+                            if (ConfirmUpdate("Plate Number", plateNumber, newPlate))
+                            {
+                                plateNumber = newPlate;
+                            }
+                            break;
+
+                        case "2":
+                            Console.Write($"Current Model: {model}\nEnter new Model (or B to cancel): ");
+                            string newModel = Console.ReadLine() ?? "";
+
+                            if (newModel.ToUpper() == "B") break;
+
+                            if (string.IsNullOrWhiteSpace(newModel))
+                            {
+                                Console.WriteLine("Invalid model.\n");
+                                break;
+                            }
+
+                            if (ConfirmUpdate("Vehicle Model", model, newModel))
+                            {
+                                model = newModel;
+                            }
+                            break;
+
+                        case "3":
+                            Console.Write($"Current Type: {vehicleType}\nEnter new Type (or B to cancel): ");
+                            string newType = Console.ReadLine() ?? "";
+
+                            if (newType.ToUpper() == "B") break;
+
+                            if (string.IsNullOrWhiteSpace(newType))
+                            {
+                                Console.WriteLine("Invalid vehicle type.\n");
+                                break;
+                            }
+
+                            if (ConfirmUpdate("Vehicle Type", vehicleType, newType))
+                            {
+                                vehicleType = newType;
+                            }
+                            break;
+
+                        case "4":
+                            Console.Write($"Current Capacity: {capacity}kg\nEnter new Capacity in KG (or B to cancel): ");
+                            string capacityInput = Console.ReadLine() ?? "";
+
+                            if (capacityInput.ToUpper() == "B") break;
+
+                            if (!decimal.TryParse(capacityInput, out decimal newCapacity) || newCapacity <= 0)
+                            {
+                                Console.WriteLine("Invalid capacity.\n");
+                                break;
+                            }
+
+                            if (ConfirmUpdate("Capacity", $"{capacity}kg", $"{newCapacity}kg"))
+                            {
+                                capacity = newCapacity;
+                            }
+                            break;
+
+                        case "5":
+                            Console.WriteLine($"Current Status: {vehicleStatus}");
+                            Console.WriteLine("1. Available");
+                            Console.WriteLine("2. Unavailable");
+                            Console.Write("Select new status (or B to cancel): ");
+
+                            string statusInput = Console.ReadLine() ?? "";
+
+                            if (statusInput.ToUpper() == "B") break;
+
+                            string newStatus = statusInput == "1" ? "Available" :
+                                               statusInput == "2" ? "Unavailable" : "";
+
+                            if (string.IsNullOrEmpty(newStatus))
+                            {
+                                Console.WriteLine("Invalid status option.\n");
+                                break;
+                            }
+
+                            if (ConfirmUpdate("Vehicle Status", vehicleStatus, newStatus))
+                            {
+                                vehicleStatus = newStatus;
+                            }
+                            break;
+
+                        case "6":
+                            return;
+
+                        default:
+                            Console.WriteLine("Invalid option. Please enter 1 to 6.\n");
+                            break;
+                    }
+                }
+            }
+
+            private bool ConfirmUpdate(string fieldName, string oldValue, string newValue)
+            {
+                while (true)
+                {
+                    Console.Write($"\nConfirm change {fieldName} from '{oldValue}' to '{newValue}'? (Y/N): ");
+                    string confirm = (Console.ReadLine() ?? "").Trim().ToUpper();
+
+                    if (confirm == "Y")
+                    {
+                        Console.WriteLine($"{fieldName} successfully updated!\n");
+                        return true;
+                    }
+                    else if (confirm == "N")
+                    {
+                        Console.WriteLine("Update cancelled.\n");
+                        return false;
+                    }
+                    else
+                    {
+                        Console.WriteLine("Please enter Y or N.");
+                    }
+                }
+            }
+
         }
         public class Produce
         {
             public int produceID { get; private set; }
             public int harvesterID { get; private set; }
-            public string produceName { get;  private set; }
+            public string produceName { get; private set; }
             public decimal pricePerUnit { get; private set; }
             public double quantity { get; private set; }
             public DateTime harvestDate { get; private set; }
             public string availabilityStatus { get; private set; }
 
-            public Produce(int produceID, int harvesterID, string produceName, decimal pricePerUnit, double quantity, DateTime harvestDate, string availabilityStatus)
+            public Produce(int produceID, int harvesterID, string produceName,
+                decimal pricePerUnit, double quantity, DateTime harvestDate,
+                string availabilityStatus)
             {
                 this.produceID = produceID;
                 this.harvesterID = harvesterID;
@@ -560,37 +950,42 @@ namespace TillersTillTheEnd
                 this.harvestDate = harvestDate;
                 this.availabilityStatus = availabilityStatus;
             }
+
             public string GetSummary()
             {
-                return $"ID: {produceID} | Name: {produceName} | Price: {pricePerUnit} | Qty: {quantity}kg | Date: {harvestDate:dd/MM/yyyy} | Status: {availabilityStatus}";
+                return $"ID: {produceID} | Name: {produceName} | " +
+                       $"Price: {pricePerUnit}/kg | Quantity: {quantity}kg | " +
+                       $"Harvest Date: {harvestDate:dd/MM/yyyy} | " +
+                       $"Status: {availabilityStatus}";
             }
 
             public void Update()
             {
                 while (true)
                 {
-                    Console.WriteLine($"\nEditing '{produceName}' (ID: {produceID})");
+                    Console.WriteLine($"\nEditing Produce ID: {produceID}");
                     Console.WriteLine("1. Produce Name");
-                    Console.WriteLine("2. Price per Unit");
+                    Console.WriteLine("2. Price per KG");
                     Console.WriteLine("3. Quantity (in KG)");
                     Console.WriteLine("4. Harvest Date");
                     Console.WriteLine("5. Availability Status");
                     Console.WriteLine("6. Back to Menu");
                     Console.Write("Select field to edit: ");
 
-                    string fieldChoice = Console.ReadLine() ?? "";
+                    string choice = Console.ReadLine() ?? "";
                     Console.WriteLine();
 
-                    switch (fieldChoice)
+                    switch (choice)
                     {
-                        case "1": // Produce Name
+                        case "1":
                             Console.Write($"Current Name: {produceName}\nEnter new Name (or B to cancel): ");
                             string newName = Console.ReadLine() ?? "";
+
                             if (newName.ToUpper() == "B") break;
 
                             if (string.IsNullOrWhiteSpace(newName))
                             {
-                                Console.WriteLine("Invalid name.");
+                                Console.WriteLine("Invalid name.\n");
                                 break;
                             }
 
@@ -600,14 +995,15 @@ namespace TillersTillTheEnd
                             }
                             break;
 
-                        case "2": // Price
-                            Console.Write($"Current Price: {pricePerUnit}\nEnter new Price (or B to cancel): ");
+                        case "2":
+                            Console.Write($"Current Price: {pricePerUnit}/kg\nEnter new Price (or B to cancel): ");
                             string priceInput = Console.ReadLine() ?? "";
+
                             if (priceInput.ToUpper() == "B") break;
 
                             if (!decimal.TryParse(priceInput, out decimal newPrice) || newPrice <= 0)
                             {
-                                Console.WriteLine("Invalid price.");
+                                Console.WriteLine("Invalid price.\n");
                                 break;
                             }
 
@@ -617,46 +1013,57 @@ namespace TillersTillTheEnd
                             }
                             break;
 
-                        case "3": // Quantity
-                            Console.Write($"Current Quantity: {quantity}kg\nEnter new Quantity in KG (or B to cancel): ");
-                            string qtyInput = Console.ReadLine() ?? "";
-                            if (qtyInput.ToUpper() == "B") break;
+                        case "3":
+                            Console.Write($"Current Quantity: {quantity}kg\nEnter new Quantity (or B to cancel): ");
+                            string quantityInput = Console.ReadLine() ?? "";
 
-                            if (!double.TryParse(qtyInput, out double newQty) || newQty <= 0)
+                            if (quantityInput.ToUpper() == "B") break;
+
+                            if (!double.TryParse(quantityInput, out double newQuantity) || newQuantity <= 0)
                             {
-                                Console.WriteLine("Invalid quantity.");
+                                Console.WriteLine("Invalid quantity.\n");
                                 break;
                             }
 
-                            if (ConfirmUpdate("Quantity", $"{quantity}kg", $"{newQty}kg"))
+                            if (ConfirmUpdate("Quantity", $"{quantity}kg", $"{newQuantity}kg"))
                             {
-                                quantity = newQty;
+                                quantity = newQuantity;
                             }
                             break;
 
-                        case "4": // Harvest Date
+                        case "4":
                             Console.Write($"Current Harvest Date: {harvestDate:dd/MM/yyyy}\nEnter new Harvest Date (DD/MM/YYYY) (or B to cancel): ");
                             string dateInput = Console.ReadLine() ?? "";
+
                             if (dateInput.ToUpper() == "B") break;
 
-                            if (!DateTime.TryParseExact(dateInput, "dd/MM/yyyy", null, System.Globalization.DateTimeStyles.None, out DateTime newDate))
+                            if (!DateTime.TryParseExact(
+                                dateInput,
+                                "dd/MM/yyyy",
+                                null,
+                                System.Globalization.DateTimeStyles.None,
+                                out DateTime newDate))
                             {
-                                Console.WriteLine("Invalid date format.");
+                                Console.WriteLine("Invalid date format.\n");
                                 break;
                             }
 
-                            if (ConfirmUpdate("Harvest Date", harvestDate.ToString("dd/MM/yyyy"), newDate.ToString("dd/MM/yyyy")))
+                            if (ConfirmUpdate("Harvest Date",
+                                harvestDate.ToString("dd/MM/yyyy"),
+                                newDate.ToString("dd/MM/yyyy")))
                             {
                                 harvestDate = newDate;
                             }
                             break;
 
-                        case "5": // Availability Status
+                        case "5":
                             Console.WriteLine($"Current Status: {availabilityStatus}");
                             Console.WriteLine("1. Available");
                             Console.WriteLine("2. Out of Stock");
                             Console.Write("Select new status (or B to cancel): ");
+
                             string statusInput = Console.ReadLine() ?? "";
+
                             if (statusInput.ToUpper() == "B") break;
 
                             string newStatus = statusInput == "1" ? "Available" :
@@ -664,7 +1071,7 @@ namespace TillersTillTheEnd
 
                             if (string.IsNullOrEmpty(newStatus))
                             {
-                                Console.WriteLine("Invalid status option.");
+                                Console.WriteLine("Invalid status option.\n");
                                 break;
                             }
 
@@ -678,7 +1085,7 @@ namespace TillersTillTheEnd
                             return;
 
                         default:
-                            Console.WriteLine("Invalid option. Please enter 1 to 6.");
+                            Console.WriteLine("Invalid option. Please enter 1 to 6.\n");
                             break;
                     }
                 }
@@ -723,8 +1130,9 @@ namespace TillersTillTheEnd
             private string originLocation;
             private string destinationLocation;
 
-            public Order()
+            public Order(int orderID,int harvesterID, int driverID, string plateNumber)
             {
+
             }
         }
 
