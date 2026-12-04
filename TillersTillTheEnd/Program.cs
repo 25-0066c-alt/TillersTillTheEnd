@@ -188,8 +188,10 @@ namespace TillersTillTheEnd
         public class Harvester : User
         {
             private string produceLocation;
-            private int nextProduceID = 1;
             private List<Produce> produceList = new List<Produce>();
+            private static int nextProduceID = 1;
+            private List<Order> orderList = new List<Order>();
+            private static int nextOrderID = 1;
 
             public Harvester(int userID, string name, string contactNumber, string email, string password, string produceLocation, string role) : base(userID, name, contactNumber, email, password, role)
             {
@@ -202,19 +204,256 @@ namespace TillersTillTheEnd
                 this.role = role;
             }
 
+            public void HarvesterMenu()
+            {
+                while (true)
+                {
+                    Console.WriteLine("===== ORDER MANAGEMENT =====");
+
+                    Console.WriteLine("1. View Produce");
+                    Console.WriteLine("2. Create Order");
+                    Console.WriteLine("3. View Pending Orders");
+                    Console.WriteLine("4. Cancel Order");
+                    Console.WriteLine("5. View Completed Orders");
+                    Console.WriteLine("6. Exit");
+
+                    Console.WriteLine("============================");
+                    Console.Write("Choose an option: ");
+
+                    string choice = Console.ReadLine() ?? "";
+                    Console.WriteLine();
+
+                    switch (choice)
+                    {
+                        case "1":
+                            ViewProduce();
+                            break;
+
+                        case "2":
+                            CreateOrder();
+                            break;
+
+                        case "3":
+                            ViewPendingOrder();
+                            break;
+
+                        case "4":
+                            CancelOrder();
+                            break;
+
+                        case "5":
+                            ViewCompletedOrders();
+                            break;
+
+                        case "6":
+                            Console.WriteLine("Exiting Order Management...");
+                            return;
+
+                        default:
+                            Console.WriteLine("Invalid option. Please enter 1 to 6.\n");
+                            break;
+                    }
+                }
+            }
+
             //Order Related Stuff
             public void CreateOrder()
             {
+                Console.WriteLine("===== CREATE ORDER =====");
+
+                if (produceList.Count == 0)
+                {
+                    Console.WriteLine("You have no produce listed.\n");
+                    return;
+                }
+
+                Console.WriteLine("===== AVAILABLE PRODUCE =====");
+
+                bool found = false;
+
+                foreach (Produce produce in produceList)
+                {
+                    if (produce.GetAvailabilityStatus() == "Available")
+                    {
+                        Console.WriteLine(produce.GetSummary());
+                        found = true;
+                    }
+                }
+
+                if (!found)
+                {
+                    Console.WriteLine("You have no available produce.\n");
+                    return;
+                }
+
+                Console.WriteLine("=============================");
+
+                Console.Write("Enter Produce ID: ");
+
+                if (!int.TryParse(Console.ReadLine(), out int selectedID))
+                {
+                    Console.WriteLine("Invalid Produce ID.\n");
+                    return;
+                }
+
+                Produce selectedProduce = null;
+
+                foreach (Produce produce in produceList)
+                {
+                    if (produce.GetProduceID() == selectedID &&
+                        produce.GetAvailabilityStatus() == "Available")
+                    {
+                        selectedProduce = produce;
+                        break;
+                    }
+                }
+
+                if (selectedProduce == null)
+                {
+                    Console.WriteLine("Produce not found or unavailable.\n");
+                    return;
+                }
+
+                Console.Write("Enter Quantity: ");
+
+                if (!double.TryParse(Console.ReadLine(), out double quantityOrdered) ||
+                    quantityOrdered <= 0 ||
+                    quantityOrdered > selectedProduce.GetQuantity())
+                {
+                    Console.WriteLine("Invalid quantity.\n");
+                    return;
+                }
+
+                decimal totalPrice = (decimal)quantityOrdered * selectedProduce.GetPricePerUnit();
+
+                Console.Write("Enter Destination Location: ");
+                string destinationLocation = Console.ReadLine() ?? "";
+
+                if (string.IsNullOrWhiteSpace(destinationLocation))
+                {
+                    Console.WriteLine("Destination cannot be empty.\n");
+                    return;
+                }
+
+                Order newOrder = new Order(
+                    nextOrderID,
+                    this.userID,
+                    selectedProduce.GetProduceID(),
+                    quantityOrdered,
+                    totalPrice,
+                    "Pending",
+                    DateTime.Now,
+                    this.produceLocation,
+                    destinationLocation
+                );
+
+                orderList.Add(newOrder);
+                nextOrderID++;
+
+                Console.WriteLine("\nOrder successfully created!");
+                Console.WriteLine("=========================");
+                Console.WriteLine(newOrder.GetSummary());
+                Console.WriteLine("=========================\n");
             }
             public void ViewPendingOrder()
             {
-            }
-            public void ViewCompletedOrders()
-            {
+                Console.WriteLine("===== YOUR PENDING ORDERS =====");
+
+                bool found = false;
+
+                foreach (Order order in orderList)
+                {
+                    if (order.GetOrderStatus() == "Pending")
+                    {
+                        Console.WriteLine(order.GetSummary());
+                        Console.WriteLine("-------------------------------");
+                        found = true;
+                    }
+                }
+
+                if (!found)
+                {
+                    Console.WriteLine("You currently have no pending orders.\n");
+                }
+
+                Console.WriteLine("===============================\n");
             }
             public void CancelOrder()
             {
+                Console.WriteLine("===== CANCEL ORDER =====");
+
+                bool found = false;
+
+                foreach (Order order in orderList)
+                {
+                    if (order.GetOrderStatus() == "Pending")
+                    {
+                        Console.WriteLine(order.GetSummary());
+                        Console.WriteLine("-------------------------");
+                        found = true;
+                    }
+                }
+
+                if (!found)
+                {
+                    Console.WriteLine("You have no pending orders to cancel.\n");
+                    return;
+                }
+
+                Console.Write("Enter Order ID to cancel: ");
+
+                if (!int.TryParse(Console.ReadLine(), out int selectedID))
+                {
+                    Console.WriteLine("Invalid Order ID.\n");
+                    return;
+                }
+
+                Order selectedOrder = null;
+
+                foreach (Order order in orderList)
+                {
+                    if (order.GetOrderID() == selectedID &&
+                        order.GetOrderStatus() == "Pending")
+                    {
+                        selectedOrder = order;
+                        break;
+                    }
+                }
+
+                if (selectedOrder == null)
+                {
+                    Console.WriteLine("Order not found or cannot be cancelled.\n");
+                    return;
+                }
+
+                selectedOrder.Cancel();
+
+                Console.WriteLine("\nOrder successfully cancelled!\n");
             }
+            public void ViewCompletedOrders()
+            {
+                Console.WriteLine("===== YOUR COMPLETED ORDERS =====");
+
+                bool found = false;
+
+                foreach (Order order in orderList)
+                {
+                    if (order.GetOrderStatus() == "Completed")
+                    {
+                        Console.WriteLine(order.GetSummary());
+                        Console.WriteLine("---------------------------------");
+                        found = true;
+                    }
+                }
+
+                if (!found)
+                {
+                    Console.WriteLine("You currently have no completed orders.\n");
+                }
+
+                Console.WriteLine("=================================\n");
+            }
+
 
             //Produce Related Stuff
             public void ViewProduce()
@@ -472,6 +711,22 @@ namespace TillersTillTheEnd
                 this.harvestDate = harvestDate;
                 this.availabilityStatus = availabilityStatus;
             }
+            public int GetProduceID()
+            {
+                return produceID;
+            }
+            public string GetAvailabilityStatus()
+            {
+                return availabilityStatus;
+            }
+            public double GetQuantity()
+            {
+                return quantity;
+            }
+            public decimal GetPricePerUnit()
+            {
+                return pricePerUnit;
+            }
 
             public string GetSummary()
             {
@@ -642,7 +897,7 @@ namespace TillersTillTheEnd
             private string psgc_code;
             private string lguLocation;
             public List<Vehicle> vehicleList = new List<Vehicle>();
-            private int nextVehicleID = 1;
+            private static int nextVehicleID = 1;
 
             public LGU(int userID, string name, string contactNumber, string email, string password, string psgc_code, string lguLocation, string role) : base(userID, name, contactNumber, email, password, role)
             {
@@ -1092,7 +1347,7 @@ namespace TillersTillTheEnd
             private string driverLicense;
             private Vehicle assignedVehicle;
             private List<Trip> tripList = new List<Trip>();
-            private int nextTrip = 1;
+            private static int nextTrip = 1;
 
             public Driver(int userID, string name, string contactNumber, string email, 
                 string password, string driverLicense,string role) : base(userID, name, contactNumber, email, password, role)
@@ -1256,7 +1511,6 @@ namespace TillersTillTheEnd
                     }
                 }
             }
-
             //AcceptOrders is inside View Orders
             public void AcceptOrders()
             {
@@ -1375,6 +1629,30 @@ namespace TillersTillTheEnd
                 this.destinationLocation = destinationLocation;
             }
 
+            public int GetOrderID()
+            {
+                return orderID;
+            }
+            public string GetOrderStatus()
+            {
+                return orderStatus;
+            }
+            public string GetSummary()
+            {
+                return $"Order ID: {orderID}\n" +
+                       $"Harvester ID: {harvesterID}\n" +
+                       $"Produce ID: {produceID}\n" +
+                       $"Quantity Ordered: {quantityOrdered}\n" +
+                       $"Total Price: {totalPrice:C}\n" +
+                       $"Order Status: {orderStatus}\n" +
+                       $"Order Date: {orderDate:d}\n" +
+                       $"Origin: {originLocation}\n" +
+                       $"Destination: {destinationLocation}";
+            }
+            public void Cancel()
+            {
+                orderStatus = "Cancelled";
+            }
             public void AssignDriver(int driverID, int tripID)
             {
                 this.driverID = driverID;
@@ -1413,7 +1691,7 @@ namespace TillersTillTheEnd
 
             //driverTest.ViewVehicle(lguTest.GetVehicleList());
 
-            //harvesterTest.ViewProduce();
+            harvesterTest.HarvesterMenu();
 
 
             Console.ReadKey();
