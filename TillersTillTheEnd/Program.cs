@@ -426,9 +426,14 @@ namespace TillersTillTheEnd
                     return;
                 }
 
-                selectedOrder.Cancel();
-
-                Console.WriteLine("\nOrder successfully cancelled!\n");
+                if (selectedOrder.Cancel())
+                {
+                    Console.WriteLine("\nOrder successfully cancelled!\n");
+                }
+                else
+                {
+                    Console.WriteLine("\nOrder cannot be cancelled. Orders can only be cancelled within 3 days of creation and while pending.\n");
+                }
             }
             public void ViewCompletedOrders()
             {
@@ -1649,9 +1654,22 @@ namespace TillersTillTheEnd
                        $"Origin: {originLocation}\n" +
                        $"Destination: {destinationLocation}";
             }
-            public void Cancel()
+            public bool Cancel()
             {
+                TimeSpan timeDifference = DateTime.Now - orderDate;
+
+                if (timeDifference.TotalDays > 3)
+                {
+                    return false;
+                }
+
+                if (orderStatus != "Pending")
+                {
+                    return false;
+                }
+
                 orderStatus = "Cancelled";
+                return true;
             }
             public void AssignDriver(int driverID, int tripID)
             {
