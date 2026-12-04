@@ -1088,6 +1088,7 @@ namespace TillersTillTheEnd
         //in one trip there can be multiple orders. Trip has a list of orders. Add and remove orders to the trip
         public class Driver : User
         {
+            private Trip currentTrip = null;
             private string driverLicense;
             private Vehicle assignedVehicle;
             private List<Trip> tripList = new List<Trip>();
@@ -1259,6 +1260,10 @@ namespace TillersTillTheEnd
             //AcceptOrders is inside View Orders
             public void AcceptOrders()
             {
+                if (currentTrip == null)
+                {
+                    // Create a new trip
+                }
             }
             public void RemoveOrders()
             {
@@ -1340,24 +1345,41 @@ namespace TillersTillTheEnd
             }
         }
 
-
         public class Order
         {
             private int orderID;
             private int harvesterID;
-            private int driverID;
-            private string plateNumber;
+            private int? driverID;
+            private int? tripID;
             private int produceID;
             private double quantityOrdered;
             private decimal totalPrice;
             private string orderStatus;
             private DateTime orderDate;
+            private DateTime? deliveryDate;
             private string originLocation;
             private string destinationLocation;
 
-            public Order(int orderID,int harvesterID, int driverID, string plateNumber)
+            public Order(
+                int orderID, int harvesterID, int produceID, double quantityOrdered,decimal totalPrice, 
+                string orderStatus, DateTime orderDate, string originLocation,string destinationLocation)
             {
+                this.orderID = orderID;
+                this.harvesterID = harvesterID;
+                this.produceID = produceID;
+                this.quantityOrdered = quantityOrdered;
+                this.totalPrice = totalPrice;
+                this.orderStatus = orderStatus;
+                this.orderDate = orderDate;
+                this.originLocation = originLocation;
+                this.destinationLocation = destinationLocation;
+            }
 
+            public void AssignDriver(int driverID, int tripID)
+            {
+                this.driverID = driverID;
+                this.tripID = tripID;
+                orderStatus = "Accepted";
             }
         }
 
