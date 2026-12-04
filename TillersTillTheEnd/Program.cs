@@ -206,15 +206,12 @@ namespace TillersTillTheEnd
             public void CreateOrder()
             {
             }
-
             public void ViewPendingOrder()
             {
             }
-
             public void ViewCompletedOrders()
             {
             }
-
             public void CancelOrder()
             {
             }
@@ -277,7 +274,6 @@ namespace TillersTillTheEnd
                     }
                 }
             }
-
             public void AddProduce()
             {
                 string produceName = "";
@@ -365,7 +361,6 @@ namespace TillersTillTheEnd
 
                 Console.WriteLine("\nProduce successfully added!\n");
             }
-
             public void RemoveProduce()
             {
                 if (produceList.Count == 0)
@@ -409,7 +404,6 @@ namespace TillersTillTheEnd
                     Console.WriteLine("Produce ID not found.\n");
                 }
             }
-
             public void UpdateProduce()
             {
                 if (produceList.Count == 0)
@@ -486,7 +480,6 @@ namespace TillersTillTheEnd
                        $"Harvest Date: {harvestDate:dd/MM/yyyy} | " +
                        $"Status: {availabilityStatus}";
             }
-
             public void Update()
             {
                 while (true)
@@ -618,7 +611,6 @@ namespace TillersTillTheEnd
                     }
                 }
             }
-
             private bool ConfirmUpdate(string fieldName, string oldValue, string newValue)
             {
                 while (true)
@@ -671,11 +663,13 @@ namespace TillersTillTheEnd
                 vehicleList.Add(vehicle);
             }
 
+            //vehicle stuff for Driver
             public List<Vehicle> GetVehicleList()
             {
                 return vehicleList;
             }
 
+            //vehicle stuff for LGU
             public void ViewVehicles()
             {
                 while (true)
@@ -728,7 +722,6 @@ namespace TillersTillTheEnd
                     }
                 }
             }
-
             public void AddVehicle()
             {
                 string plateNumber = "";
@@ -812,7 +805,6 @@ namespace TillersTillTheEnd
 
                 Console.WriteLine("\nVehicle successfully registered!\n");
             }
-
             public void RemoveVehicle()
             {
                 if (vehicleList.Count == 0)
@@ -856,7 +848,6 @@ namespace TillersTillTheEnd
                     Console.WriteLine("Vehicle ID not found.\n");
                 }
             }
-
             public void UpdateVehicle()
             {
                 if (vehicleList.Count == 0)
@@ -940,7 +931,6 @@ namespace TillersTillTheEnd
                        $"Model: {model} | Type: {vehicleType} | " +
                        $"Capacity: {capacity}kg | Status: {vehicleStatus}";
             }
-
             public void Update()
             {
                 while (true)
@@ -1065,12 +1055,10 @@ namespace TillersTillTheEnd
                     }
                 }
             }
-
             public void SetVehicleStatus(string status)
             {
                 vehicleStatus = status;
             }
-
             private bool ConfirmUpdate(string fieldName, string oldValue, string newValue)
             {
                 while (true)
@@ -1097,7 +1085,7 @@ namespace TillersTillTheEnd
 
         }
 
-        //in one trip there can be multiple orders. Trip is has a list of orders. Add and remove orders to the trip
+        //in one trip there can be multiple orders. Trip has a list of orders. Add and remove orders to the trip
         public class Driver : User
         {
             private string driverLicense;
@@ -1232,23 +1220,48 @@ namespace TillersTillTheEnd
                 Console.WriteLine("Vehicle successfully released!\n");
             }
 
-            //Methods Relating to Orders
+            //Methods for trip menu
+            public void ViewTripDetails()
+            {
+                //select see trip details
+            }
             public void ViewOrders()
             {
-            }
-            public void AcceptOrder()
-            {
-            }
-            public void ViewAssignedOrder()
-            {
-            }
-            public void ViewCompletedOrder()
-            {
+                while (true)
+                {
+                    Console.WriteLine("===== AVAILABLE ORDERS =====");
+
+                    // Display available orders here
+
+                    Console.WriteLine("============================");
+                    Console.WriteLine("1. Accept Order");
+                    Console.WriteLine("2. Exit");
+
+                    Console.Write("Choose an option: ");
+                    string choice = Console.ReadLine() ?? "";
+
+                    switch (choice)
+                    {
+                        case "1":
+                            AcceptOrders();
+                            break;
+
+                        case "2":
+                            return;
+
+                        default:
+                            Console.WriteLine("Invalid option.");
+                            break;
+                    }
+                }
             }
 
-            //Methods Relating to Trip
-            public void ViewTrip()
-            { 
+            //AcceptOrders is inside View Orders
+            public void AcceptOrders()
+            {
+            }
+            public void RemoveOrders()
+            {
             }
             public void StartTrip()
             {
@@ -1258,31 +1271,29 @@ namespace TillersTillTheEnd
             {
                 //update order status and trip status to Completed
             }
-            public void ViewTripDetails()
-            {
-                //select an order to see the trip details
-            }
+            
         }
         public class Trip
         {
+            private List<Order> tripList = new List<Order>();
             public int tripID { get; private set; }
             public int driverID { get; private set; }
             public int vehicleID { get; private set; }
+            public double availableCapacity { get; private set; }
             public DateTime departureDate { get; private set; }
             public DateTime arrivalDate { get; private set; }
-            public string pickupLocation { get; private set; }
-            public string dropOffLocation { get; private set; }
+            public int ordersCount { get; private set; }
             public string tripStatus { get; private set; }
 
-            public Trip(int tripID, int driverID, int vehicleID, DateTime departureDate, DateTime arrivalDate, string pickupLocation, string dropOffLocation, string tripStatus)
+            public Trip(int tripID, int driverID, int vehicleID,double availableCapacity,DateTime departureDate, DateTime arrivalDate, int ordersCount, string tripStatus)
             {
                 this.tripID = tripID;
                 this.driverID = driverID;
                 this.vehicleID = vehicleID;
+                this.availableCapacity = availableCapacity;
                 this.departureDate = departureDate;
                 this.arrivalDate = arrivalDate;
-                this.pickupLocation = pickupLocation;
-                this.dropOffLocation = dropOffLocation;
+                this.ordersCount = ordersCount;
                 this.tripStatus = tripStatus;
             }
 
@@ -1290,17 +1301,35 @@ namespace TillersTillTheEnd
             {
                 return $"Trip ID: {tripID}\n" +
                        $"Trucker ID: {driverID}\n" +
+                       $"Available Capacity: {availableCapacity} kg\n" +
                        $"Departure Date: {departureDate:d}\n" +
                        $"Arrival Date: {arrivalDate:d}\n" +
-                       $"Pickup Location: {pickupLocation}\n" +
-                       $"Drop-off Location: {dropOffLocation}\n" +
+                       $"Number of Orders: {ordersCount:d}\n" +
                        $"Status: {tripStatus}";
             }
 
-            public void UpdateAvailableCapacity()
+            //capacity handling
+            public void UpdateAvailableCapacity(double orderQuantity)
             {
-                //updates available capacity
+                if (orderQuantity <= 0)
+                {
+                    Console.WriteLine("Invalid order quantity.");
+                    return;
+                }
+
+                if (orderQuantity > availableCapacity)
+                {
+                    Console.WriteLine("Not enough available capacity.");
+                    return;
+                }
+
+                availableCapacity -= orderQuantity;
+                ordersCount++;
             }
+            public bool AddOrder(Order order) { return false; }
+            public bool RemoveOrder(int orderID) { return false; }
+
+            //changing trip status
             public void StartStatus()
             {
                 //gives the start status to trip
@@ -1358,9 +1387,12 @@ namespace TillersTillTheEnd
                 "Truck", 5000, "Available"
             );
 
-            lguTest.AddVehicleForTesting(vehicleTest);
+            //lguTest.AddVehicleForTesting(vehicleTest);
 
-            driverTest.ViewVehicle(lguTest.GetVehicleList());
+            //driverTest.ViewVehicle(lguTest.GetVehicleList());
+
+            //harvesterTest.ViewProduce();
+
 
             Console.ReadKey();
 
