@@ -347,7 +347,7 @@ namespace TillersTillTheEnd
                     destinationLocation
                 );
 
-                orderList.Add(newOrder);
+                OrderManager.AddOrder(newOrder);
                 nextOrderID++;
 
                 Console.WriteLine("\nOrder successfully created!");
@@ -1351,11 +1351,12 @@ namespace TillersTillTheEnd
             private Trip currentTrip = null;
             private string driverLicense;
             private Vehicle assignedVehicle;
+            int lguID;
             private List<Trip> tripList = new List<Trip>();
             private static int nextTrip = 1;
 
             public Driver(int userID, string name, string contactNumber, string email, 
-                string password, string driverLicense,string role) : base(userID, name, contactNumber, email, password, role)
+                string password, string driverLicense,int lguID,string role) : base(userID, name, contactNumber, email, password, role)
             {
                 this.userID = userID;
                 this.name = name;
@@ -1363,9 +1364,82 @@ namespace TillersTillTheEnd
                 this.email = email;
                 this.password = password;
                 this.driverLicense = driverLicense;
+                this.lguID = lguID;
                 this.role = role;
                 
             }
+            public void DriverMenu(List<Vehicle> vehicleList)
+            {
+                while (true)
+                {
+                    Console.WriteLine("===== DRIVER MANAGEMENT =====");
+
+                    Console.WriteLine("1. View Vehicle");
+                    Console.WriteLine("2. Select Vehicle");
+                    Console.WriteLine("3. Release Vehicle");
+                    Console.WriteLine("4. View Available Orders");
+                    Console.WriteLine("5. Accept Order");
+                    Console.WriteLine("6. Remove Order");
+                    Console.WriteLine("7. View Trip Details");
+                    Console.WriteLine("8. Start Trip");
+                    Console.WriteLine("9. End Trip");
+                    Console.WriteLine("10. Exit");
+
+                    Console.WriteLine("=============================");
+                    Console.Write("Choose an option: ");
+
+                    string choice = Console.ReadLine() ?? "";
+                    Console.WriteLine();
+
+                    switch (choice)
+                    {
+                        case "1":
+                            ViewVehicle(vehicleList);
+                            break;
+
+                        case "2":
+                            SelectVehicle(vehicleList);
+                            break;
+
+                        case "3":
+                            ReleaseVehicle();
+                            break;
+
+                        case "4":
+                            ViewOrders();
+                            break;
+
+                        case "5":
+                            AcceptOrders();
+                            break;
+
+                        case "6":
+                            RemoveOrders();
+                            break;
+
+                        case "7":
+                            ViewTripDetails();
+                            break;
+
+                        case "8":
+                            StartTrip();
+                            break;
+
+                        case "9":
+                            EndTrip();
+                            break;
+
+                        case "10":
+                            Console.WriteLine("Exiting Driver Management...");
+                            return;
+
+                        default:
+                            Console.WriteLine("Invalid option. Please enter 1 to 10.\n");
+                            break;
+                    }
+                }
+            }
+
             //Methods for choosing Vehicle
             public void ViewVehicle(List<Vehicle> vehicleList)
             {
@@ -1492,7 +1566,24 @@ namespace TillersTillTheEnd
                 {
                     Console.WriteLine("===== AVAILABLE ORDERS =====");
 
-                    // Display available orders here
+                    List<Order> orders = OrderManager.GetOrders();
+
+                    bool found = false;
+
+                    foreach (Order order in orders)
+                    {
+                        if (order.GetOrderStatus() == "Pending")
+                        {
+                            Console.WriteLine(order.GetSummary());
+                            Console.WriteLine("----------------------------");
+                            found = true;
+                        }
+                    }
+
+                    if (!found)
+                    {
+                        Console.WriteLine("There are currently no available orders.\n");
+                    }
 
                     Console.WriteLine("============================");
                     Console.WriteLine("1. Accept Order");
@@ -1500,18 +1591,27 @@ namespace TillersTillTheEnd
 
                     Console.Write("Choose an option: ");
                     string choice = Console.ReadLine() ?? "";
+                    Console.WriteLine();
 
                     switch (choice)
                     {
                         case "1":
-                            AcceptOrders();
+                            if (found)
+                            {
+                                AcceptOrders();
+                            }
+                            else
+                            {
+                                Console.WriteLine("There are no available orders to accept.\n");
+                            }
                             break;
 
                         case "2":
+                            Console.WriteLine("Exiting...");
                             return;
 
                         default:
-                            Console.WriteLine("Invalid option.");
+                            Console.WriteLine("Invalid option.\n");
                             break;
                     }
                 }
@@ -1678,6 +1778,20 @@ namespace TillersTillTheEnd
                 orderStatus = "Accepted";
             }
         }
+        public class OrderManager 
+        {
+            private static List<Order> orderList = new List<Order>();
+
+            public static void AddOrder(Order order)
+            {
+                orderList.Add(order);
+            }
+
+            public static List<Order> GetOrders()
+            {
+                return orderList;
+            }
+        }
 
         public class Transaction
         {
@@ -1705,14 +1819,12 @@ namespace TillersTillTheEnd
                 "Truck", 5000, "Available"
             );
 
-            //lguTest.AddVehicleForTesting(vehicleTest);
+            lguTest.AddVehicleForTesting(vehicleTest);
 
             //driverTest.ViewVehicle(lguTest.GetVehicleList());
 
-            harvesterTest.HarvesterMenu();
-
-
-            Console.ReadKey();
+            //harvesterTest.HarvesterMenu();
+            driverTest.DriverMenu(lguTest.GetVehicleList());
 
         }
     }
