@@ -1153,13 +1153,82 @@ namespace TillersTillTheEnd
                     return;
                 }
             }
-
             public void ViewCompletedOrders()
             {
             }
-
             public void TransactionPayment()
             {
+            }
+            public int GetUserID()
+            {
+                return userID;
+            }
+        }
+        public class LGURepository
+        {
+            private static List<LGU> lguList = new List<LGU>();
+
+            private static string filePath = "LGUs.txt";
+
+            public static void Initialize()
+            {
+                if (!File.Exists(filePath))
+                {
+                    string[] defaultLGUs =
+                    {
+                "1,Las Pinas City,09123456789,laspinas@email.com,password123,137601,Las Pinas,LGU",
+                "2,Muntinlupa City,09123456788,muntinlupa@email.com,password123,137603,Muntinlupa,LGU",
+                "3,Paranaque City,09123456787,paranaque@email.com,password123,137604,Paranaque,LGU",
+                "4,Malabon City,09170000004,malabon@example.com,TestPass123,1380400000,Malabon City,LGU",
+                "5,Mandaluyong City,09170000005,mandaluyong@example.com,TestPass123,1380500000,Mandaluyong City,LGU",
+                "6,Manila City,09170000006,manila@example.com,TestPass123,1380600000,Manila City,LGU",
+                "7,Marikina City,09170000007,marikina@example.com,TestPass123,1380700000,Marikina City,LGU",
+                "8,Muntinlupa City,09170000008,muntinlupa@example.com,TestPass123,1380800000,Muntinlupa City,LGU",
+                "9,Navotas City,09170000009,navotas@example.com,TestPass123,1380900000,Navotas City,LGU",
+                "10,Paranaque City,09170000010,paranaque@example.com,TestPass123,1381000000,Paranaque City,LGU"
+            };
+
+                    File.WriteAllLines(filePath, defaultLGUs);
+                }
+
+                LoadLGUs();
+            }
+
+            public static void LoadLGUs()
+            {
+                string[] lines = File.ReadAllLines("LGUs.txt");
+
+                foreach (string line in lines)
+                {
+                    string[] parts = line.Split(',');
+
+                    int lguID = Convert.ToInt32(parts[0]);
+                    string lguName = parts[1];
+                    string contactNumber = parts[2];
+                    string email = parts[3];
+                    string password = parts[4];
+                    string psgc_code = parts[5];
+                    string lguLocation = parts[6];
+                    string role = parts[7];
+
+                    LGU newLGU = new LGU(
+                        lguID,
+                        lguName,
+                        contactNumber,
+                        email,
+                        password,
+                        psgc_code,
+                        lguLocation,
+                        role
+                    );
+
+                    lguList.Add(newLGU);
+                }
+            }
+
+            public static IReadOnlyList<LGU> GetLGUs()
+            {
+                return lguList.AsReadOnly();
             }
         }
         public class Vehicle
@@ -1368,8 +1437,28 @@ namespace TillersTillTheEnd
                 this.role = role;
                 
             }
-            public void DriverMenu(List<Vehicle> vehicleList)
+            public void DriverMenu()
             {
+                IReadOnlyList<LGU> lguList = LGURepository.GetLGUs();
+
+                LGU assignedLGU = null;
+
+                foreach (LGU lgu in lguList)
+                {
+                    if (lgu.GetUserID() == lguID)
+                    {
+                        assignedLGU = lgu;
+                        break;
+                    }
+                }
+
+                if (assignedLGU == null)
+                {
+                    Console.WriteLine("Assigned LGU not found.\n");
+                    return;
+                }
+                List<Vehicle> vehicleList = assignedLGU.GetVehicleList();
+
                 while (true)
                 {
                     Console.WriteLine("===== DRIVER MANAGEMENT =====");
@@ -1811,21 +1900,47 @@ namespace TillersTillTheEnd
 
         static void Main(string[] args)
         {
-            Harvester harvesterTest = new Harvester(1,"a","+63", "a1", "a2", "big farm", "harvester");
-            LGU lguTest = new LGU(2,"b","+63","b1","b2","ABCD","big house", "lgu");
-            Driver driverTest = new Driver(3, "c", "+63", "c1", "c2", "ABC","driver");
+            // Initialize and load pre-registered LGUs
+            LGURepository.Initialize();
+
+            Harvester harvesterTest = new Harvester(
+                1, "a", "+63", "a1", "a2", "big farm", "harvester"
+            );
+
+            Driver driverTest = new Driver(
+                3, "c", "+63", "c1", "c2", "ABC", 1, "driver"
+            );
+
+            // Retrieve LGU assigned to the Driver
+            IReadOnlyList<LGU> lguList = LGURepository.GetLGUs();
+
+            LGU assignedLGU = null;
+
+            foreach (LGU lgu in lguList)
+            {
+                if (lgu.GetUserID() == 1)
+                {
+                    assignedLGU = lgu;
+                    break;
+                }
+            }
+
+            if (assignedLGU == null)
+            {
+                Console.WriteLine("Assigned LGU not found.");
+                return;
+            }
+
+            // Add a test vehicle to the assigned LGU
             Vehicle vehicleTest = new Vehicle(
-                2, 101, "ABC-123", "Isuzu Elf",
+                1, 101, "ABC-123", "Isuzu Elf",
                 "Truck", 5000, "Available"
             );
 
-            lguTest.AddVehicleForTesting(vehicleTest);
+            assignedLGU.AddVehicleForTesting(vehicleTest);
 
-            //driverTest.ViewVehicle(lguTest.GetVehicleList());
-
-            //harvesterTest.HarvesterMenu();
-            driverTest.DriverMenu(lguTest.GetVehicleList());
-
+            // Open Driver Menu
+            driverTest.DriverMenu();
         }
     }
 }
