@@ -190,18 +190,11 @@ namespace TillersTillTheEnd
             private string produceLocation;
             private List<Produce> produceList = new List<Produce>();
             private static int nextProduceID = 1;
-            private List<Order> orderList = new List<Order>();
             private static int nextOrderID = 1;
 
             public Harvester(int userID, string name, string contactNumber, string email, string password, string produceLocation, string role) : base(userID, name, contactNumber, email, password, role)
             {
-                this.userID = userID;
-                this.name = name;
-                this.contactNumber = contactNumber;
-                this.email = email;
-                this.password = password;
                 this.produceLocation = produceLocation;
-                this.role = role;
             }
 
             public void HarvesterMenu()
@@ -212,7 +205,7 @@ namespace TillersTillTheEnd
 
                     Console.WriteLine("1. View Produce");
                     Console.WriteLine("2. Create Order");
-                    Console.WriteLine("3. View Pending Orders");
+                    Console.WriteLine("3. View Ongoing Orders");
                     Console.WriteLine("4. Cancel Order");
                     Console.WriteLine("5. View Completed Orders");
                     Console.WriteLine("6. Exit");
@@ -234,7 +227,7 @@ namespace TillersTillTheEnd
                             break;
 
                         case "3":
-                            ViewPendingOrder();
+                            ViewOngoingOrder();
                             break;
 
                         case "4":
@@ -335,13 +328,19 @@ namespace TillersTillTheEnd
                     return;
                 }
 
+                if (!selectedProduce.ReduceQuantity(quantityOrdered))
+                {
+                    Console.WriteLine("Unable to update produce quantity. Please try again.\n");
+                    return;
+                }
+
                 Order newOrder = new Order(
                     nextOrderID,
                     this.userID,
                     selectedProduce.GetProduceID(),
                     quantityOrdered,
                     totalPrice,
-                    "Pending",
+                    "Available",
                     DateTime.Now,
                     this.produceLocation,
                     destinationLocation
@@ -355,18 +354,18 @@ namespace TillersTillTheEnd
                 Console.WriteLine(newOrder.GetSummary());
                 Console.WriteLine("=========================\n");
             }
-            public void ViewPendingOrder()
+            public void ViewOngoingOrder()
             {
                 Console.WriteLine("===== YOUR PENDING ORDERS =====");
 
                 bool found = false;
 
-                foreach (Order order in orderList)
+                foreach (Order order in OrderManager.GetOrders())
                 {
-                    if (order.GetOrderStatus() == "Pending")
+                    if (order.GetHarvesterID() == userID &&
+                        order.GetOrderStatus() == "Available")
                     {
                         Console.WriteLine(order.GetSummary());
-                        Console.WriteLine("-------------------------------");
                         found = true;
                     }
                 }
@@ -384,19 +383,19 @@ namespace TillersTillTheEnd
 
                 bool found = false;
 
-                foreach (Order order in orderList)
+                foreach (Order order in OrderManager.GetOrders())
                 {
-                    if (order.GetOrderStatus() == "Pending")
+                    if (order.GetHarvesterID() == userID &&
+                        order.GetOrderStatus() == "Available")
                     {
                         Console.WriteLine(order.GetSummary());
-                        Console.WriteLine("-------------------------");
                         found = true;
                     }
                 }
 
                 if (!found)
                 {
-                    Console.WriteLine("You have no pending orders to cancel.\n");
+                    Console.WriteLine("You have no ongoing orders to cancel.\n");
                     return;
                 }
 
@@ -410,10 +409,11 @@ namespace TillersTillTheEnd
 
                 Order selectedOrder = null;
 
-                foreach (Order order in orderList)
+                foreach (Order order in OrderManager.GetOrders())
                 {
                     if (order.GetOrderID() == selectedID &&
-                        order.GetOrderStatus() == "Pending")
+                        order.GetHarvesterID() == userID &&
+                        order.GetOrderStatus() == "Available")
                     {
                         selectedOrder = order;
                         break;
@@ -428,11 +428,25 @@ namespace TillersTillTheEnd
 
                 if (selectedOrder.Cancel())
                 {
-                    Console.WriteLine("\nOrder successfully cancelled!\n");
+                    // Find the original produce
+                    Produce selectedProduce = produceList.FirstOrDefault(
+                        p => p.GetProduceID() == selectedOrder.GetProduceID()
+                    );
+
+                    // Return the ordered quantity
+                    if (selectedProduce != null)
+                    {
+                        selectedProduce.RestoreQuantity(
+                            selectedOrder.GetQuantityOrdered()
+                        );
+                    }
+
+                    Console.WriteLine("\nOrder successfully cancelled!");
+                    Console.WriteLine("Produce quantity has been restored.\n");
                 }
                 else
                 {
-                    Console.WriteLine("\nOrder cannot be cancelled. Orders can only be cancelled within 3 days of creation and while pending.\n");
+                    Console.WriteLine("\nOrder cannot be cancelled. Orders can only be cancelled within 3 days of creation and while available.\n");
                 }
             }
             public void ViewCompletedOrders()
@@ -441,9 +455,10 @@ namespace TillersTillTheEnd
 
                 bool found = false;
 
-                foreach (Order order in orderList)
+                foreach (Order order in OrderManager.GetOrders())
                 {
-                    if (order.GetOrderStatus() == "Completed")
+                    if (order.GetHarvesterID() == userID &&
+                        order.GetOrderStatus() == "Completed")
                     {
                         Console.WriteLine(order.GetSummary());
                         Console.WriteLine("---------------------------------");
@@ -640,6 +655,20 @@ namespace TillersTillTheEnd
 
                 if (produceToRemove != null)
                 {
+                    bool hasActiveOrders = OrderManager.GetOrders().Any(order =>
+                        order.GetHarvesterID() == userID &&
+                        order.GetProduceID() == produceID &&
+                        (order.GetOrderStatus() == "Available" ||
+                         order.GetOrderStatus() == "Processing" ||
+                         order.GetOrderStatus() == "Pending" ||
+                         order.GetOrderStatus() == "Ongoing")
+                    );
+
+                    if (hasActiveOrders)
+                    {
+                        Console.WriteLine("Cannot remove produce because it has active orders.\n");
+                        return;
+                    }
                     produceList.Remove(produceToRemove);
                     Console.WriteLine("Produce successfully removed!\n");
                 }
@@ -732,13 +761,43 @@ namespace TillersTillTheEnd
             {
                 return pricePerUnit;
             }
-
             public string GetSummary()
             {
                 return $"ID: {produceID} | Name: {produceName} | " +
                        $"Price: {pricePerUnit}/kg | Quantity: {quantity}kg | " +
                        $"Harvest Date: {harvestDate:dd/MM/yyyy} | " +
                        $"Status: {availabilityStatus}";
+            }
+
+            public bool ReduceQuantity(double amount)
+            {
+                if (amount <= 0 || amount > quantity)
+                {
+                    return false;
+                }
+
+                quantity -= amount;
+
+                if (quantity == 0)
+                {
+                    availabilityStatus = "Out of Stock";
+                }
+
+                return true;
+            }
+            public void RestoreQuantity(double amount)
+            {
+                if (amount <= 0)
+                {
+                    return;
+                }
+
+                quantity += amount;
+
+                if (quantity > 0)
+                {
+                    availabilityStatus = "Available";
+                }
             }
             public void Update()
             {
@@ -906,15 +965,8 @@ namespace TillersTillTheEnd
 
             public LGU(int userID, string name, string contactNumber, string email, string password, string psgc_code, string lguLocation, string role) : base(userID, name, contactNumber, email, password, role)
             {
-                this.userID = userID;
-                this.name = name;
-                this.contactNumber = contactNumber;
-                this.email = email;
-                this.password = password;
                 this.psgc_code = psgc_code;
                 this.lguLocation = lguLocation;
-                this.role = role;
-                
             }
 
             //TESTER METHOD DELETE ONCE DONE TESTING
@@ -923,10 +975,171 @@ namespace TillersTillTheEnd
                 vehicleList.Add(vehicle);
             }
 
+
+            public void LGUMenu()
+            {
+                while (true)
+                {
+                    Console.WriteLine("===== LGU MANAGEMENT =====");
+
+                    Console.WriteLine("1. View Available Orders");
+                    Console.WriteLine("2. View Accepted Orders");
+                    Console.WriteLine("3. View Vehicles");
+                    Console.WriteLine("4. View Completed Orders");
+                    Console.WriteLine("5. Transaction and Payment");
+                    Console.WriteLine("6. Exit");
+
+                    Console.WriteLine("==========================");
+                    Console.Write("Choose an option: ");
+
+                    string choice = Console.ReadLine() ?? "";
+                    Console.WriteLine();
+
+                    switch (choice)
+                    {
+                        case "1":
+                            ViewAvailableOrder();
+                            break;
+
+                        case "2":
+                            ViewAcceptedAvailableOrder();
+                            break;
+
+                        case "3":
+                            ViewVehicles();
+                            break;
+
+                        case "4":
+                            ViewCompletedOrders();
+                            break;
+
+                        case "5":
+                            TransactionPayment();
+                            break;
+
+                        case "6":
+                            Console.WriteLine("Exiting LGU Management...");
+                            return;
+
+                        default:
+                            Console.WriteLine("Invalid option. Please enter 1 to 6.\n");
+                            break;
+                    }
+                }
+            }
+
             //vehicle stuff for Driver
             public List<Vehicle> GetVehicleList()
             {
                 return vehicleList;
+            }
+
+            //order stuff
+            public void ViewAvailableOrder()
+            {
+                while (true)
+                {
+                    Console.WriteLine("===== AVAILABLE ORDERS =====");
+
+                    bool found = false;
+
+                    foreach (Order order in OrderManager.GetOrders())
+                    {
+                        if (order.GetOrderStatus() == "Available")
+                        {
+                            Console.WriteLine(order.GetSummary());
+                            Console.WriteLine("----------------------------");
+                            found = true;
+                        }
+                    }
+
+                    if (!found)
+                    {
+                        Console.WriteLine("There are currently no available orders.\n");
+                        return;
+                    }
+
+                    Console.WriteLine("============================");
+                    Console.WriteLine("1. Accept Order");
+                    Console.WriteLine("2. Exit");
+                    Console.Write("Choose an option: ");
+
+                    string choice = Console.ReadLine() ?? "";
+                    Console.WriteLine();
+
+                    switch (choice)
+                    {
+                        case "1":
+                            AcceptAvailableOrder();
+                            break;
+
+                        case "2":
+                            Console.WriteLine("Returning to LGU Management...\n");
+                            return;
+
+                        default:
+                            Console.WriteLine("Invalid option. Please enter 1 or 2.\n");
+                            break;
+                    }
+                }
+            }
+            public void AcceptAvailableOrder()
+            {
+                Console.Write("Enter Order ID to accept: ");
+
+                if (!int.TryParse(Console.ReadLine(), out int selectedID))
+                {
+                    Console.WriteLine("Invalid Order ID.\n");
+                    return;
+                }
+
+                Order selectedOrder = OrderManager.GetOrders().FirstOrDefault(
+                    order => order.GetOrderID() == selectedID &&
+                             order.GetOrderStatus() == "Available"
+                );
+
+                if (selectedOrder == null)
+                {
+                    Console.WriteLine("Order not found or is no longer available.\n");
+                    return;
+                }
+
+                if (selectedOrder.AssignToLGU(userID))
+                {
+                    Console.WriteLine("\nOrder successfully accepted!");
+                    Console.WriteLine(selectedOrder.GetSummary());
+                    Console.WriteLine();
+                }
+                else
+                {
+                    Console.WriteLine("Unable to accept order.\n");
+                }
+            }
+            public void ViewAcceptedAvailableOrder()
+            {
+                Console.WriteLine("===== YOUR ACCEPTED ORDERS =====");
+
+                bool found = false;
+
+                foreach (Order order in OrderManager.GetOrders())
+                {
+                    if (order.GetLGUID() == userID &&
+                        (order.GetOrderStatus() == "Processing" ||
+                         order.GetOrderStatus() == "Pending" ||
+                         order.GetOrderStatus() == "Ongoing"))
+                    {
+                        Console.WriteLine(order.GetSummary());
+                        Console.WriteLine("--------------------------------");
+                        found = true;
+                    }
+                }
+
+                if (!found)
+                {
+                    Console.WriteLine("You currently have no accepted orders.\n");
+                }
+
+                Console.WriteLine("================================\n");
             }
 
             //vehicle stuff for LGU
@@ -1098,15 +1311,36 @@ namespace TillersTillTheEnd
                     v => v.vehicleID == vehicleID
                 );
 
-                if (vehicleToRemove != null)
-                {
-                    vehicleList.Remove(vehicleToRemove);
-                    Console.WriteLine("Vehicle successfully removed!\n");
-                }
-                else
+                if (vehicleToRemove == null)
                 {
                     Console.WriteLine("Vehicle ID not found.\n");
+                    return;
                 }
+
+                // Check if vehicle is assigned to a driver
+                bool isAssigned = DriverManager.GetDrivers().Any(
+                    driver => driver.GetAssignedVehicle() != null &&
+                              driver.GetAssignedVehicle().vehicleID == vehicleID
+                );
+
+                // Check if vehicle is being used in an active trip
+                bool isInActiveTrip = DriverManager.GetDrivers().Any(
+                    driver => driver.GetCurrentTrip() != null &&
+                              driver.GetCurrentTrip().vehicleID == vehicleID &&
+                              driver.GetCurrentTrip().IsActive()
+                );
+
+                if (isAssigned || isInActiveTrip)
+                {
+                    Console.WriteLine(
+                        "Cannot remove vehicle because it is assigned to a driver or being used in an active trip.\n"
+                    );
+                    return;
+                }
+
+                vehicleList.Remove(vehicleToRemove);
+
+                Console.WriteLine("Vehicle successfully removed!\n");
             }
             public void UpdateVehicle()
             {
@@ -1153,8 +1387,30 @@ namespace TillersTillTheEnd
                     return;
                 }
             }
+
             public void ViewCompletedOrders()
             {
+                Console.WriteLine("===== COMPLETED ORDERS =====");
+
+                bool found = false;
+
+                foreach (Order order in OrderManager.GetOrders())
+                {
+                    if (order.GetLGUID() == userID &&
+                        order.GetOrderStatus() == "Completed")
+                    {
+                        Console.WriteLine(order.GetSummary());
+                        Console.WriteLine("----------------------------");
+                        found = true;
+                    }
+                }
+
+                if (!found)
+                {
+                    Console.WriteLine("You currently have no completed orders.\n");
+                }
+
+                Console.WriteLine("============================\n");
             }
             public void TransactionPayment()
             {
@@ -1435,7 +1691,11 @@ namespace TillersTillTheEnd
                 this.driverLicense = driverLicense;
                 this.lguID = lguID;
                 this.role = role;
-                
+                DriverManager.AddDriver(this);
+            }
+            public Vehicle GetAssignedVehicle()
+            {
+                return assignedVehicle;
             }
             public void DriverMenu()
             {
@@ -1661,7 +1921,7 @@ namespace TillersTillTheEnd
 
                     foreach (Order order in orders)
                     {
-                        if (order.GetOrderStatus() == "Pending")
+                        if (order.GetOrderStatus() == "Processing")
                         {
                             Console.WriteLine(order.GetSummary());
                             Console.WriteLine("----------------------------");
@@ -1706,8 +1966,14 @@ namespace TillersTillTheEnd
                 }
             }
             //AcceptOrders is inside View Orders
+            public Trip GetCurrentTrip()
+            {
+                return currentTrip;
+            }
+
             public void AcceptOrders()
             {
+                //change processing to Accepted
                 if (currentTrip == null)
                 {
                     // Create a new trip
@@ -1718,13 +1984,28 @@ namespace TillersTillTheEnd
             }
             public void StartTrip()
             {
-                //update order status and trip status to Ongoing
+                //update order status and trip status to Accepted
             }
             public void EndTrip()
             {
+                //change pending to completed.
                 //update order status and trip status to Completed
             }
             
+        }
+        public class DriverManager
+        {
+            private static List<Driver> driverList = new List<Driver>();
+
+            public static void AddDriver(Driver driver)
+            {
+                driverList.Add(driver);
+            }
+
+            public static List<Driver> GetDrivers()
+            {
+                return driverList;
+            }
         }
         public class Trip
         {
@@ -1782,6 +2063,13 @@ namespace TillersTillTheEnd
             public bool AddOrder(Order order) { return false; }
             public bool RemoveOrder(int orderID) { return false; }
 
+            public bool IsActive()
+            {
+                return tripStatus == "Pending" ||
+                       tripStatus == "Accepted" ||
+                       tripStatus == "Ongoing";
+            }
+
             //changing trip status
             public void StartStatus()
             {
@@ -1798,6 +2086,7 @@ namespace TillersTillTheEnd
             private int orderID;
             private int harvesterID;
             private int? driverID;
+            private int? lguID = null;
             private int? tripID;
             private int produceID;
             private double quantityOrdered;
@@ -1831,6 +2120,53 @@ namespace TillersTillTheEnd
             {
                 return orderStatus;
             }
+            public void SetOrderStatus(string status)
+            {
+                orderStatus = status;
+            }
+
+            //Harvester things
+            public int GetHarvesterID()
+            {
+                return harvesterID;
+            }
+            public int GetProduceID()
+            {
+                return produceID;
+            }
+            public double GetQuantityOrdered()
+            {
+                return quantityOrdered;
+            }
+
+            //LGU things
+            public bool AcceptByLGU()
+            {
+                if (orderStatus != "Available")
+                {
+                    return false;
+                }
+
+                orderStatus = "Processing";
+                return true;
+            }
+            public int? GetLGUID()
+            {
+                return lguID;
+            }
+            public bool AssignToLGU(int selectedLGUID)
+            {
+                if (orderStatus != "Available" || lguID != null)
+                {
+                    return false;
+                }
+
+                lguID = selectedLGUID;
+                orderStatus = "Processing";
+
+                return true;
+            }
+
             public string GetSummary()
             {
                 return $"Order ID: {orderID}\n" +
@@ -1900,47 +2236,39 @@ namespace TillersTillTheEnd
 
         static void Main(string[] args)
         {
-            // Initialize and load pre-registered LGUs
+            // Initialize LGU Repository
             LGURepository.Initialize();
+            LGURepository.LoadLGUs();
 
-            Harvester harvesterTest = new Harvester(
-                1, "a", "+63", "a1", "a2", "big farm", "harvester"
-            );
-
-            Driver driverTest = new Driver(
-                3, "c", "+63", "c1", "c2", "ABC", 1, "driver"
-            );
-
-            // Retrieve LGU assigned to the Driver
             IReadOnlyList<LGU> lguList = LGURepository.GetLGUs();
 
-            LGU assignedLGU = null;
-
-            foreach (LGU lgu in lguList)
+            if (lguList.Count == 0)
             {
-                if (lgu.GetUserID() == 1)
-                {
-                    assignedLGU = lgu;
-                    break;
-                }
-            }
-
-            if (assignedLGU == null)
-            {
-                Console.WriteLine("Assigned LGU not found.");
+                Console.WriteLine("No LGUs found.");
                 return;
             }
 
-            // Add a test vehicle to the assigned LGU
-            Vehicle vehicleTest = new Vehicle(
-                1, 101, "ABC-123", "Isuzu Elf",
-                "Truck", 5000, "Available"
+            // Get the first registered LGU
+            LGU lguTest = lguList[0];
+
+            // Create a test driver assigned to that LGU
+            Driver driverTest = new Driver(
+                999,
+                "Test Driver",
+                "09123456789",
+                "testdriver@email.com",
+                "password",
+                "DL123456",
+                lguTest.GetUserID(),
+                "driver"
             );
 
-            assignedLGU.AddVehicleForTesting(vehicleTest);
+            Console.WriteLine("===== LGU TESTING =====");
+            Console.WriteLine("LGU: " + lguTest.GetUserID());
+            Console.WriteLine("=======================\n");
 
-            // Open Driver Menu
-            driverTest.DriverMenu();
+            // Open LGU menu
+            lguTest.LGUMenu();
         }
     }
 }
