@@ -356,23 +356,27 @@ namespace TillersTillTheEnd
             }
             public void ViewOngoingOrder()
             {
-                Console.WriteLine("===== YOUR PENDING ORDERS =====");
+                Console.WriteLine("===== YOUR ONGOING ORDERS =====");
 
                 bool found = false;
 
                 foreach (Order order in OrderManager.GetOrders())
                 {
                     if (order.GetHarvesterID() == userID &&
-                        order.GetOrderStatus() == "Available")
+                        (order.GetOrderStatus() == "Available" ||
+                         order.GetOrderStatus() == "Processing" ||
+                         order.GetOrderStatus() == "Accepted" ||
+                         order.GetOrderStatus() == "Ongoing"))
                     {
                         Console.WriteLine(order.GetSummary());
+                        Console.WriteLine("--------------------------------");
                         found = true;
                     }
                 }
 
                 if (!found)
                 {
-                    Console.WriteLine("You currently have no pending orders.\n");
+                    Console.WriteLine("You currently have no ongoing orders.\n");
                 }
 
                 Console.WriteLine("===============================\n");
@@ -656,12 +660,12 @@ namespace TillersTillTheEnd
                 if (produceToRemove != null)
                 {
                     bool hasActiveOrders = OrderManager.GetOrders().Any(order =>
-                        order.GetHarvesterID() == userID &&
-                        order.GetProduceID() == produceID &&
-                        (order.GetOrderStatus() == "Available" ||
-                         order.GetOrderStatus() == "Processing" ||
-                         order.GetOrderStatus() == "Pending" ||
-                         order.GetOrderStatus() == "Ongoing")
+                    order.GetHarvesterID() == userID &&
+                    order.GetProduceID() == produceID &&
+                    (order.GetOrderStatus() == "Available" ||
+                        order.GetOrderStatus() == "Processing" ||
+                        order.GetOrderStatus() == "Accepted" ||
+                        order.GetOrderStatus() == "Ongoing")
                     );
 
                     if (hasActiveOrders)
@@ -984,10 +988,11 @@ namespace TillersTillTheEnd
 
                     Console.WriteLine("1. View Available Orders");
                     Console.WriteLine("2. View Accepted Orders");
-                    Console.WriteLine("3. View Vehicles");
-                    Console.WriteLine("4. View Completed Orders");
-                    Console.WriteLine("5. Transaction and Payment");
-                    Console.WriteLine("6. Exit");
+                    Console.WriteLine("3. Release Order");
+                    Console.WriteLine("4. View Vehicles");
+                    Console.WriteLine("5. View Completed Orders");
+                    Console.WriteLine("6. Transaction and Payment");
+                    Console.WriteLine("7. Exit");
 
                     Console.WriteLine("==========================");
                     Console.Write("Choose an option: ");
@@ -1006,23 +1011,27 @@ namespace TillersTillTheEnd
                             break;
 
                         case "3":
-                            ViewVehicles();
+                            ReleaseOrder();
                             break;
 
                         case "4":
-                            ViewCompletedOrders();
+                            ViewVehicles();
                             break;
 
                         case "5":
-                            TransactionPayment();
+                            ViewCompletedOrders();
                             break;
 
                         case "6":
+                            TransactionPayment();
+                            break;
+
+                        case "7":
                             Console.WriteLine("Exiting LGU Management...");
                             return;
 
                         default:
-                            Console.WriteLine("Invalid option. Please enter 1 to 6.\n");
+                            Console.WriteLine("Invalid option. Please enter 1 to 7.\n");
                             break;
                     }
                 }
@@ -1117,29 +1126,105 @@ namespace TillersTillTheEnd
             }
             public void ViewAcceptedAvailableOrder()
             {
-                Console.WriteLine("===== YOUR ACCEPTED ORDERS =====");
+                while (true)
+                {
+                    Console.WriteLine("===== YOUR ACCEPTED ORDERS =====");
+
+                    bool found = false;
+
+                    foreach (Order order in OrderManager.GetOrders())
+                    {
+                        if (order.GetLGUID() == userID &&
+                            (order.GetOrderStatus() == "Processing" ||
+                             order.GetOrderStatus() == "Accepted" ||
+                             order.GetOrderStatus() == "Ongoing"))
+                        {
+                            Console.WriteLine(order.GetSummary());
+                            Console.WriteLine("--------------------------------");
+                            found = true;
+                        }
+                    }
+
+                    if (!found)
+                    {
+                        Console.WriteLine("You currently have no accepted orders.\n");
+                        return;
+                    }
+
+                    Console.WriteLine("1. Release Order");
+                    Console.WriteLine("2. Exit");
+                    Console.Write("Choose an option: ");
+
+                    string choice = Console.ReadLine() ?? "";
+                    Console.WriteLine();
+
+                    switch (choice)
+                    {
+                        case "1":
+                            ReleaseOrder();
+                            break;
+
+                        case "2":
+                            return;
+
+                        default:
+                            Console.WriteLine("Invalid option. Please enter 1 or 2.\n");
+                            break;
+                    }
+                }
+            }
+            public void ReleaseOrder()
+            {
+                Console.WriteLine("===== RELEASE ORDER =====");
 
                 bool found = false;
 
                 foreach (Order order in OrderManager.GetOrders())
                 {
                     if (order.GetLGUID() == userID &&
-                        (order.GetOrderStatus() == "Processing" ||
-                         order.GetOrderStatus() == "Pending" ||
-                         order.GetOrderStatus() == "Ongoing"))
+                        order.GetOrderStatus() == "Processing")
                     {
                         Console.WriteLine(order.GetSummary());
-                        Console.WriteLine("--------------------------------");
+                        Console.WriteLine("----------------------------");
                         found = true;
                     }
                 }
 
                 if (!found)
                 {
-                    Console.WriteLine("You currently have no accepted orders.\n");
+                    Console.WriteLine("You have no orders available for release.\n");
+                    return;
                 }
 
-                Console.WriteLine("================================\n");
+                Console.Write("Enter Order ID to release: ");
+
+                if (!int.TryParse(Console.ReadLine(), out int selectedID))
+                {
+                    Console.WriteLine("Invalid Order ID.\n");
+                    return;
+                }
+
+                Order selectedOrder = OrderManager.GetOrders().FirstOrDefault(
+                    order => order.GetOrderID() == selectedID &&
+                             order.GetLGUID() == userID &&
+                             order.GetOrderStatus() == "Processing"
+                );
+
+                if (selectedOrder == null)
+                {
+                    Console.WriteLine("Order not found or cannot be released.\n");
+                    return;
+                }
+
+                if (selectedOrder.ReleaseByLGU(userID))
+                {
+                    Console.WriteLine("\nOrder successfully released!");
+                    Console.WriteLine("Other LGUs can now accept this order.\n");
+                }
+                else
+                {
+                    Console.WriteLine("Unable to release order.\n");
+                }
             }
 
             //vehicle stuff for LGU
@@ -1452,30 +1537,40 @@ namespace TillersTillTheEnd
 
             public static void LoadLGUs()
             {
-                string[] lines = File.ReadAllLines("LGUs.txt");
+                lguList.Clear();
+
+                if (!File.Exists(filePath))
+                {
+                    Console.WriteLine("LGU file not found.");
+                    return;
+                }
+
+                string[] lines = File.ReadAllLines(filePath);
 
                 foreach (string line in lines)
                 {
+                    if (string.IsNullOrWhiteSpace(line))
+                    {
+                        continue;
+                    }
+
                     string[] parts = line.Split(',');
 
-                    int lguID = Convert.ToInt32(parts[0]);
-                    string lguName = parts[1];
-                    string contactNumber = parts[2];
-                    string email = parts[3];
-                    string password = parts[4];
-                    string psgc_code = parts[5];
-                    string lguLocation = parts[6];
-                    string role = parts[7];
+                    if (parts.Length != 8 ||
+                        !int.TryParse(parts[0], out int lguID))
+                    {
+                        continue;
+                    }
 
                     LGU newLGU = new LGU(
                         lguID,
-                        lguName,
-                        contactNumber,
-                        email,
-                        password,
-                        psgc_code,
-                        lguLocation,
-                        role
+                        parts[1],
+                        parts[2],
+                        parts[3],
+                        parts[4],
+                        parts[5],
+                        parts[6],
+                        parts[7]
                     );
 
                     lguList.Add(newLGU);
@@ -1525,8 +1620,7 @@ namespace TillersTillTheEnd
                     Console.WriteLine("2. Vehicle Model");
                     Console.WriteLine("3. Vehicle Type");
                     Console.WriteLine("4. Capacity (in KG)");
-                    Console.WriteLine("5. Vehicle Status");
-                    Console.WriteLine("6. Back to Menu");
+                    Console.WriteLine("5. Back to Menu");
                     Console.Write("Select field to edit: ");
 
                     string choice = Console.ReadLine() ?? "";
@@ -1607,31 +1701,6 @@ namespace TillersTillTheEnd
                             break;
 
                         case "5":
-                            Console.WriteLine($"Current Status: {vehicleStatus}");
-                            Console.WriteLine("1. Available");
-                            Console.WriteLine("2. Unavailable");
-                            Console.Write("Select new status (or B to cancel): ");
-
-                            string statusInput = Console.ReadLine() ?? "";
-
-                            if (statusInput.ToUpper() == "B") break;
-
-                            string newStatus = statusInput == "1" ? "Available" :
-                                               statusInput == "2" ? "Unavailable" : "";
-
-                            if (string.IsNullOrEmpty(newStatus))
-                            {
-                                Console.WriteLine("Invalid status option.\n");
-                                break;
-                            }
-
-                            if (ConfirmUpdate("Vehicle Status", vehicleStatus, newStatus))
-                            {
-                                vehicleStatus = newStatus;
-                            }
-                            break;
-
-                        case "6":
                             return;
 
                         default:
@@ -1683,19 +1752,17 @@ namespace TillersTillTheEnd
             public Driver(int userID, string name, string contactNumber, string email, 
                 string password, string driverLicense,int lguID,string role) : base(userID, name, contactNumber, email, password, role)
             {
-                this.userID = userID;
-                this.name = name;
-                this.contactNumber = contactNumber;
-                this.email = email;
-                this.password = password;
                 this.driverLicense = driverLicense;
                 this.lguID = lguID;
-                this.role = role;
                 DriverManager.AddDriver(this);
             }
             public Vehicle GetAssignedVehicle()
             {
                 return assignedVehicle;
+            }
+            public Trip GetCurrentTrip()
+            {
+                return currentTrip;
             }
             public void DriverMenu()
             {
@@ -1717,23 +1784,16 @@ namespace TillersTillTheEnd
                     Console.WriteLine("Assigned LGU not found.\n");
                     return;
                 }
+
                 List<Vehicle> vehicleList = assignedLGU.GetVehicleList();
 
                 while (true)
                 {
                     Console.WriteLine("===== DRIVER MANAGEMENT =====");
-
                     Console.WriteLine("1. View Vehicle");
-                    Console.WriteLine("2. Select Vehicle");
-                    Console.WriteLine("3. Release Vehicle");
-                    Console.WriteLine("4. View Available Orders");
-                    Console.WriteLine("5. Accept Order");
-                    Console.WriteLine("6. Remove Order");
-                    Console.WriteLine("7. View Trip Details");
-                    Console.WriteLine("8. Start Trip");
-                    Console.WriteLine("9. End Trip");
-                    Console.WriteLine("10. Exit");
-
+                    Console.WriteLine("2. View Orders");
+                    Console.WriteLine("3. View Trip Details");
+                    Console.WriteLine("4. Exit");
                     Console.WriteLine("=============================");
                     Console.Write("Choose an option: ");
 
@@ -1747,49 +1807,25 @@ namespace TillersTillTheEnd
                             break;
 
                         case "2":
-                            SelectVehicle(vehicleList);
-                            break;
-
-                        case "3":
-                            ReleaseVehicle();
-                            break;
-
-                        case "4":
                             ViewOrders();
                             break;
 
-                        case "5":
-                            AcceptOrders();
-                            break;
-
-                        case "6":
-                            RemoveOrders();
-                            break;
-
-                        case "7":
+                        case "3":
                             ViewTripDetails();
                             break;
 
-                        case "8":
-                            StartTrip();
-                            break;
-
-                        case "9":
-                            EndTrip();
-                            break;
-
-                        case "10":
+                        case "4":
                             Console.WriteLine("Exiting Driver Management...");
                             return;
 
                         default:
-                            Console.WriteLine("Invalid option. Please enter 1 to 10.\n");
+                            Console.WriteLine("Invalid option. Please enter 1 to 4.\n");
                             break;
                     }
                 }
             }
 
-            //Methods for choosing Vehicle
+            //VehicleMenu
             public void ViewVehicle(List<Vehicle> vehicleList)
             {
                 while (true)
@@ -1829,7 +1865,7 @@ namespace TillersTillTheEnd
                             return;
 
                         default:
-                            Console.WriteLine("Invalid option. Please enter 1 to 4.\n");
+                            Console.WriteLine("Invalid option. Please enter 1 to 3.\n");
                             break;
                     }
                 }
@@ -1898,17 +1934,19 @@ namespace TillersTillTheEnd
                     return;
                 }
 
+                if (currentTrip != null && currentTrip.IsActive())
+                {
+                    Console.WriteLine("You cannot release your vehicle while you have an active trip.\n");
+                    return;
+                }
+
                 assignedVehicle.SetVehicleStatus("Available");
                 assignedVehicle = null;
 
                 Console.WriteLine("Vehicle successfully released!\n");
             }
 
-            //Methods for trip menu
-            public void ViewTripDetails()
-            {
-                //select see trip details
-            }
+            //ViewOrderMenu
             public void ViewOrders()
             {
                 while (true)
@@ -1921,7 +1959,8 @@ namespace TillersTillTheEnd
 
                     foreach (Order order in orders)
                     {
-                        if (order.GetOrderStatus() == "Processing")
+                        if (order.GetLGUID() == lguID &&
+                            order.GetOrderStatus() == "Processing")
                         {
                             Console.WriteLine(order.GetSummary());
                             Console.WriteLine("----------------------------");
@@ -1965,33 +2004,346 @@ namespace TillersTillTheEnd
                     }
                 }
             }
-            //AcceptOrders is inside View Orders
-            public Trip GetCurrentTrip()
-            {
-                return currentTrip;
-            }
-
             public void AcceptOrders()
             {
-                //change processing to Accepted
-                if (currentTrip == null)
+                if (assignedVehicle == null)
                 {
-                    // Create a new trip
+                    Console.WriteLine("Please select a vehicle first.\n");
+                    return;
+                }
+
+                if (currentTrip != null &&
+                    currentTrip.GetTripStatus() != "Preparing")
+                {
+                    Console.WriteLine("You already have a trip in progress.\n");
+                    return;
+                }
+
+                Console.WriteLine("===== AVAILABLE ORDERS =====");
+
+                bool found = false;
+
+                foreach (Order order in OrderManager.GetOrders())
+                {
+                    if (order.GetLGUID() == lguID &&
+                        order.GetOrderStatus() == "Processing")
+                    {
+                        Console.WriteLine(order.GetSummary());
+                        Console.WriteLine("----------------------------");
+                        found = true;
+                    }
+                }
+
+                if (!found)
+                {
+                    Console.WriteLine("There are no available orders to accept.\n");
+                    return;
+                }
+
+                Console.Write("Enter Order ID to accept (or B to go back): ");
+                string input = Console.ReadLine() ?? "";
+
+                if (input.ToUpper() == "B")
+                {
+                    return;
+                }
+
+                if (!int.TryParse(input, out int selectedID))
+                {
+                    Console.WriteLine("Invalid Order ID.\n");
+                    return;
+                }
+
+                Order selectedOrder = OrderManager.GetOrders().FirstOrDefault(
+                    order => order.GetOrderID() == selectedID &&
+                             order.GetLGUID() == lguID &&
+                             order.GetOrderStatus() == "Processing"
+                );
+
+                if (selectedOrder == null)
+                {
+                    Console.WriteLine("Order not found or unavailable.\n");
+                    return;
+                }
+
+                bool newTripCreated = false;
+                Trip targetTrip = currentTrip;
+
+                if (targetTrip == null)
+                {
+                    targetTrip = new Trip(
+                        nextTrip,
+                        userID,
+                        assignedVehicle.vehicleID,
+                        (double)assignedVehicle.capacity,
+                        DateTime.MinValue,
+                        DateTime.MinValue,
+                        0,
+                        "Preparing"
+                    );
+
+                    newTripCreated = true;
+                }
+
+                // Assign the driver first
+                if (!selectedOrder.AssignDriver(userID, targetTrip.tripID))
+                {
+                    Console.WriteLine("Unable to assign order.\n");
+                    return;
+                }
+
+                // Add the assigned order to the trip
+                if (!targetTrip.AddOrder(selectedOrder))
+                {
+                    selectedOrder.RemoveDriverAssignment(userID, targetTrip.tripID);
+
+                    Console.WriteLine(
+                        "Unable to add order. Check the remaining vehicle capacity.\n"
+                    );
+
+                    return;
+                }
+
+                if (newTripCreated)
+                {
+                    currentTrip = targetTrip;
+                    tripList.Add(currentTrip);
+                    nextTrip++;
+                }
+
+                Console.WriteLine("\nOrder successfully added to your trip!");
+                Console.WriteLine("==============================");
+                Console.WriteLine(selectedOrder.GetSummary());
+                Console.WriteLine(currentTrip.GetSummary());
+                Console.WriteLine("==============================\n");
+            }
+
+            //ViewTripDetails Menu
+            public void ViewTripDetails()
+            {
+                while (true)
+                {
+                    Console.WriteLine("===== YOUR TRIPS =====");
+
+                    if (tripList.Count == 0)
+                    {
+                        Console.WriteLine("You currently have no trips.\n");
+                        return;
+                    }
+
+                    foreach (Trip trip in tripList)
+                    {
+                        Console.WriteLine(trip.GetSummary());
+                        Console.WriteLine("----------------------------");
+                    }
+
+                    Console.WriteLine("======================");
+                    Console.Write("Enter Trip ID to view details (or B to go back): ");
+
+                    string input = Console.ReadLine() ?? "";
+
+                    if (input.ToUpper() == "B")
+                    {
+                        return;
+                    }
+
+                    if (!int.TryParse(input, out int selectedID))
+                    {
+                        Console.WriteLine("Invalid Trip ID.\n");
+                        continue;
+                    }
+
+                    Trip selectedTrip = tripList.FirstOrDefault(
+                        trip => trip.tripID == selectedID
+                    );
+
+                    if (selectedTrip == null)
+                    {
+                        Console.WriteLine("Trip not found.\n");
+                        continue;
+                    }
+
+                    while (true)
+                    {
+                        Console.WriteLine("\n===== TRIP DETAILS =====");
+                        Console.WriteLine(selectedTrip.GetSummary());
+
+                        Console.WriteLine("\n===== ORDERS IN THIS TRIP =====");
+
+                        List<Order> orders = selectedTrip.GetOrders();
+
+                        if (orders.Count == 0)
+                        {
+                            Console.WriteLine("There are no orders in this trip.");
+                        }
+                        else
+                        {
+                            foreach (Order order in orders)
+                            {
+                                Console.WriteLine(order.GetSummary());
+                                Console.WriteLine("----------------------------");
+                            }
+                        }
+
+                        if (selectedTrip != currentTrip)
+                        {
+                            Console.WriteLine("========================");
+                            Console.WriteLine("1. Back");
+                            Console.Write("Choose an option: ");
+
+                            string backChoice = Console.ReadLine() ?? "";
+
+                            if (backChoice == "1")
+                            {
+                                return;
+                            }
+
+                            Console.WriteLine("Invalid option.\n");
+                            continue;
+                        }
+
+                        Console.WriteLine("========================");
+                        Console.WriteLine("1. Remove Orders");
+                        Console.WriteLine("2. Start Trip");
+                        Console.WriteLine("3. End Trip");
+                        Console.WriteLine("4. Back");
+                        Console.Write("Choose an option: ");
+
+                        string choice = Console.ReadLine() ?? "";
+                        Console.WriteLine();
+
+                        switch (choice)
+                        {
+                            case "1":
+                                RemoveOrders();
+                                break;
+
+                            case "2":
+                                StartTrip();
+                                break;
+
+                            case "3":
+                                EndTrip();
+                                break;
+
+                            case "4":
+                                return;
+
+                            default:
+                                Console.WriteLine("Invalid option. Please enter 1 to 4.\n");
+                                break;
+                        }
+                    }
                 }
             }
             public void RemoveOrders()
             {
+                if (currentTrip == null ||
+                    currentTrip.GetTripStatus() != "Preparing")
+                {
+                    Console.WriteLine("You currently have no preparing trip.\n");
+                    return;
+                }
+
+                List<Order> orders = currentTrip.GetOrders();
+
+                if (orders.Count == 0)
+                {
+                    Console.WriteLine("Your trip currently has no orders.\n");
+                    return;
+                }
+
+                Console.WriteLine("===== YOUR TRIP ORDERS =====");
+
+                foreach (Order order in orders)
+                {
+                    Console.WriteLine(order.GetSummary());
+                    Console.WriteLine("----------------------------");
+                }
+
+                Console.Write("Enter Order ID to remove (or B to go back): ");
+                string input = Console.ReadLine() ?? "";
+
+                if (input.ToUpper() == "B")
+                {
+                    return;
+                }
+
+                if (!int.TryParse(input, out int selectedID))
+                {
+                    Console.WriteLine("Invalid Order ID.\n");
+                    return;
+                }
+
+                if (currentTrip.RemoveOrder(selectedID))
+                {
+                    Console.WriteLine("\nOrder successfully removed from your trip!");
+                    Console.WriteLine("The order is now available for another Driver under your LGU.\n");
+                }
+                else
+                {
+                    Console.WriteLine("Order not found or cannot be removed.\n");
+                }
             }
             public void StartTrip()
             {
-                //update order status and trip status to Accepted
+                if (currentTrip == null ||
+                    currentTrip.GetTripStatus() != "Preparing")
+                {
+                    Console.WriteLine("You currently have no preparing trip.\n");
+                    return;
+                }
+
+                if (currentTrip.GetOrders().Count == 0)
+                {
+                    Console.WriteLine("Your trip has no orders to start.\n");
+                    return;
+                }
+
+                currentTrip.StartStatus();
+
+                if (currentTrip.GetTripStatus() != "Ongoing")
+                {
+                    Console.WriteLine("Unable to start trip.\n");
+                    return;
+                }
+
+                foreach (Order order in currentTrip.GetOrders())
+                {
+                    order.SetOrderStatus("Ongoing");
+                }
+
+                Console.WriteLine("Trip successfully started!\n");
             }
             public void EndTrip()
             {
-                //change pending to completed.
-                //update order status and trip status to Completed
+                if (currentTrip == null ||
+                    currentTrip.GetTripStatus() != "Ongoing")
+                {
+                    Console.WriteLine("You currently have no ongoing trip.\n");
+                    return;
+                }
+
+                currentTrip.EndStatus();
+
+                foreach (Order order in currentTrip.GetOrders())
+                {
+                    order.SetOrderStatus("Completed");
+                }
+
+                if (assignedVehicle != null)
+                {
+                    assignedVehicle.SetVehicleStatus("Available");
+                    assignedVehicle = null;
+                }
+
+                Console.WriteLine("Trip successfully completed!");
+                Console.WriteLine("All orders have been marked as completed.");
+                Console.WriteLine("Vehicle has been released.\n");
+
+                currentTrip = null;
             }
-            
+
         }
         public class DriverManager
         {
@@ -2016,7 +2368,7 @@ namespace TillersTillTheEnd
             public double availableCapacity { get; private set; }
             public DateTime departureDate { get; private set; }
             public DateTime arrivalDate { get; private set; }
-            public int ordersCount { get; private set; }
+            public int ordersCount { get; private set; } = 0;
             public string tripStatus { get; private set; }
 
             public Trip(int tripID, int driverID, int vehicleID,double availableCapacity,DateTime departureDate, DateTime arrivalDate, int ordersCount, string tripStatus)
@@ -2031,53 +2383,115 @@ namespace TillersTillTheEnd
                 this.tripStatus = tripStatus;
             }
 
+            //getters
             public string GetSummary()
             {
-                return $"Trip ID: {tripID}\n" +
-                       $"Trucker ID: {driverID}\n" +
+                return $"Driver ID: {driverID}\n" +
                        $"Available Capacity: {availableCapacity} kg\n" +
                        $"Departure Date: {departureDate:d}\n" +
                        $"Arrival Date: {arrivalDate:d}\n" +
                        $"Number of Orders: {ordersCount:d}\n" +
                        $"Status: {tripStatus}";
             }
+            public List<Order> GetOrders()
+            {
+                return new List<Order>(tripList);
+            }
+            public int GetVehicleID()
+            {
+                return vehicleID;
+            }
+            public string GetTripStatus()
+            {
+                return tripStatus;
+            }
 
             //capacity handling
-            public void UpdateAvailableCapacity(double orderQuantity)
+            public bool AddOrder(Order order)
             {
-                if (orderQuantity <= 0)
+                if (order == null || tripStatus != "Preparing")
                 {
-                    Console.WriteLine("Invalid order quantity.");
-                    return;
+                    return false;
                 }
 
-                if (orderQuantity > availableCapacity)
+                if (order.GetOrderStatus() != "Accepted" ||
+                    order.GetDriverID() != driverID ||
+                    order.GetTripID() != tripID)
                 {
-                    Console.WriteLine("Not enough available capacity.");
-                    return;
+                    return false;
                 }
 
-                availableCapacity -= orderQuantity;
+                if (tripList.Any(o => o.GetOrderID() == order.GetOrderID()))
+                {
+                    return false;
+                }
+
+                double quantity = order.GetQuantityOrdered();
+
+                if (quantity <= 0 || quantity > availableCapacity)
+                {
+                    return false;
+                }
+
+                tripList.Add(order);
+                availableCapacity -= quantity;
                 ordersCount++;
-            }
-            public bool AddOrder(Order order) { return false; }
-            public bool RemoveOrder(int orderID) { return false; }
 
+                return true;
+            }
+            public bool RemoveOrder(int orderID)
+            {
+                if (tripStatus != "Preparing")
+                {
+                    return false;
+                }
+
+                Order selectedOrder = tripList.FirstOrDefault(
+                    order => order.GetOrderID() == orderID
+                );
+
+                if (selectedOrder == null)
+                {
+                    return false;
+                }
+
+                // Clear the Driver and Trip assignments
+                if (!selectedOrder.RemoveDriverAssignment(driverID, tripID))
+                {
+                    return false;
+                }
+
+                // Restore vehicle capacity
+                availableCapacity += selectedOrder.GetQuantityOrdered();
+                ordersCount--;
+
+                // Remove order from Trip
+                tripList.Remove(selectedOrder);
+
+                return true;
+            }
             public bool IsActive()
             {
-                return tripStatus == "Pending" ||
-                       tripStatus == "Accepted" ||
+                return tripStatus == "Preparing" ||
                        tripStatus == "Ongoing";
             }
 
             //changing trip status
             public void StartStatus()
             {
-                //gives the start status to trip
+                if (tripStatus == "Preparing" && ordersCount > 0)
+                {
+                    tripStatus = "Ongoing";
+                    departureDate = DateTime.Now;
+                }
             }
             public void EndStatus()
             {
-                //gives the end status to trip
+                if (tripStatus == "Ongoing")
+                {
+                    tripStatus = "Completed";
+                    arrivalDate = DateTime.Now;
+                }
             }
         }
 
@@ -2166,6 +2580,61 @@ namespace TillersTillTheEnd
 
                 return true;
             }
+            public bool ReleaseByLGU(int selectedLGUID)
+            {
+                if (lguID != selectedLGUID ||
+                    orderStatus != "Processing")
+                {
+                    return false;
+                }
+
+                lguID = null;
+
+                orderStatus = "Available";
+
+                return true;
+            }
+
+            //driver things
+            public int? GetDriverID()
+            {
+                return driverID;
+            }
+            public int? GetTripID()
+            {
+                return tripID;
+            }
+            public bool AssignDriver(int driverID, int tripID)
+            {
+                if (orderStatus != "Processing" ||
+                    this.driverID != null ||
+                    this.tripID != null)
+                {
+                    return false;
+                }
+
+                this.driverID = driverID;
+                this.tripID = tripID;
+                orderStatus = "Accepted";
+
+                return true;
+            }
+            public bool RemoveDriverAssignment(int selectedDriverID, int selectedTripID)
+            {
+                if (driverID != selectedDriverID ||
+                    tripID != selectedTripID ||
+                    orderStatus != "Accepted")
+                {
+                    return false;
+                }
+
+                driverID = null;
+                tripID = null;
+                orderStatus = "Processing";
+
+                return true;
+            }
+
 
             public string GetSummary()
             {
@@ -2188,19 +2657,13 @@ namespace TillersTillTheEnd
                     return false;
                 }
 
-                if (orderStatus != "Pending")
+                if (orderStatus != "Available")
                 {
                     return false;
                 }
 
                 orderStatus = "Cancelled";
                 return true;
-            }
-            public void AssignDriver(int driverID, int tripID)
-            {
-                this.driverID = driverID;
-                this.tripID = tripID;
-                orderStatus = "Accepted";
             }
         }
         public class OrderManager 
@@ -2236,9 +2699,7 @@ namespace TillersTillTheEnd
 
         static void Main(string[] args)
         {
-            // Initialize LGU Repository
             LGURepository.Initialize();
-            LGURepository.LoadLGUs();
 
             IReadOnlyList<LGU> lguList = LGURepository.GetLGUs();
 
@@ -2251,9 +2712,19 @@ namespace TillersTillTheEnd
             // Get the first registered LGU
             LGU lguTest = lguList[0];
 
-            // Create a test driver assigned to that LGU
+
+            Harvester harvesterTest = new Harvester(
+                1,
+                "Test Harvester",
+                "09123456988",
+                "testharvester@email.com",
+                "password2",
+                "Big Farm",
+                "harvester"
+            );
+
             Driver driverTest = new Driver(
-                999,
+                2,
                 "Test Driver",
                 "09123456789",
                 "testdriver@email.com",
@@ -2268,7 +2739,10 @@ namespace TillersTillTheEnd
             Console.WriteLine("=======================\n");
 
             // Open LGU menu
+            harvesterTest.HarvesterMenu();
             lguTest.LGUMenu();
+            driverTest.DriverMenu();
+            
         }
     }
 }
