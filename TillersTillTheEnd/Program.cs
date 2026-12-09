@@ -964,7 +964,7 @@ namespace TillersTillTheEnd
         {
             private string psgc_code;
             private string lguLocation;
-            public List<Vehicle> vehicleList = new List<Vehicle>();
+            public List<Vehicle> vehicleList { get; private set; } = new List<Vehicle>();
             private static int nextVehicleID = 1;
 
             public LGU(int userID, string name, string contactNumber, string email, string password, string psgc_code, string lguLocation, string role) : base(userID, name, contactNumber, email, password, role)
@@ -979,7 +979,10 @@ namespace TillersTillTheEnd
                 vehicleList.Add(vehicle);
             }
 
-
+            public int GetUserID()
+            {
+                return userID;
+            }
             public void LGUMenu()
             {
                 while (true)
@@ -991,8 +994,7 @@ namespace TillersTillTheEnd
                     Console.WriteLine("3. Release Order");
                     Console.WriteLine("4. View Vehicles");
                     Console.WriteLine("5. View Completed Orders");
-                    Console.WriteLine("6. Transaction and Payment");
-                    Console.WriteLine("7. Exit");
+                    Console.WriteLine("6. Exit");
 
                     Console.WriteLine("==========================");
                     Console.Write("Choose an option: ");
@@ -1023,10 +1025,6 @@ namespace TillersTillTheEnd
                             break;
 
                         case "6":
-                            TransactionPayment();
-                            break;
-
-                        case "7":
                             Console.WriteLine("Exiting LGU Management...");
                             return;
 
@@ -1080,7 +1078,7 @@ namespace TillersTillTheEnd
                     {
                         case "1":
                             AcceptAvailableOrder();
-                            break;
+                            return;
 
                         case "2":
                             Console.WriteLine("Returning to LGU Management...\n");
@@ -1475,35 +1473,178 @@ namespace TillersTillTheEnd
 
             public void ViewCompletedOrders()
             {
-                Console.WriteLine("===== COMPLETED ORDERS =====");
-
-                bool found = false;
-
-                foreach (Order order in OrderManager.GetOrders())
+                while (true)
                 {
-                    if (order.GetLGUID() == userID &&
-                        order.GetOrderStatus() == "Completed")
+                    Console.WriteLine("===== COMPLETED ORDERS =====");
+
+                    bool found = false;
+
+                    foreach (Order order in OrderManager.GetOrders())
                     {
-                        Console.WriteLine(order.GetSummary());
-                        Console.WriteLine("----------------------------");
-                        found = true;
+                        if (order.GetLGUID() == userID &&
+                            order.GetOrderStatus() == "Completed")
+                        {
+                            Console.WriteLine(order.GetSummary());
+                            Console.WriteLine("----------------------------");
+                            found = true;
+                        }
+                    }
+
+                    if (!found)
+                    {
+                        Console.WriteLine("You currently have no completed orders.\n");
+                        return;
+                    }
+
+                    Console.WriteLine("============================");
+                    Console.WriteLine("1. Manage Transaction and Payment");
+                    Console.WriteLine("2. Exit");
+                    Console.Write("Choose an option: ");
+
+                    string choice = Console.ReadLine() ?? "";
+                    Console.WriteLine();
+
+                    switch (choice)
+                    {
+                        case "1":
+                            ManageTransactionPayment();
+                            break;
+
+                        case "2":
+                            return;
+
+                        default:
+                            Console.WriteLine("Invalid option. Please enter 1 or 2.\n");
+                            break;
                     }
                 }
+            }
+            public void ManageTransactionPayment()
+            {
+                Console.WriteLine("===== TRANSACTION MANAGEMENT =====");
 
-                if (!found)
+                List<Order> completedOrders = OrderManager.GetOrders()
+                    .Where(order => order.GetLGUID() == userID &&
+                                    order.GetOrderStatus() == "Completed")
+                    .ToList();
+
+                if (completedOrders.Count == 0)
                 {
-                    Console.WriteLine("You currently have no completed orders.\n");
+                    Console.WriteLine("You have no completed orders.\n");
+                    return;
                 }
 
-                Console.WriteLine("============================\n");
+                foreach (Order order in completedOrders)
+                {
+                    Console.WriteLine(order.GetSummary());
+                    Console.WriteLine("----------------------------");
+                }
+
+                Console.Write("Enter Order ID to manage (or B to go back): ");
+                string input = Console.ReadLine() ?? "";
+
+                if (input.ToUpper() == "B")
+                {
+                    return;
+                }
+
+                if (!int.TryParse(input, out int selectedID))
+                {
+                    Console.WriteLine("Invalid Order ID.\n");
+                    return;
+                }
+
+                Order selectedOrder = completedOrders.FirstOrDefault(
+                    order => order.GetOrderID() == selectedID
+                );
+
+                if (selectedOrder == null)
+                {
+                    Console.WriteLine("Order not found in your completed orders.\n");
+                    return;
+                }
+
+                Transaction selectedTransaction = TransactionManager.GetTransactions()
+                    .FirstOrDefault(
+                        transaction => transaction.GetOrderID() == selectedOrder.GetOrderID()
+                    );
+
+                if (selectedTransaction == null)
+                {
+                    Console.WriteLine("No transaction found for this order.\n");
+                    return;
+                }
+
+                Console.WriteLine("\n===== TRANSACTION DETAILS =====");
+                Console.WriteLine($"Transaction ID: {selectedTransaction.GetTransactionID()}");
+                Console.WriteLine($"Order ID: {selectedTransaction.GetOrderID()}");
+                Console.WriteLine($"Product Amount: PHP {selectedTransaction.GetProductAmount():N2}");
+                Console.WriteLine($"Transport Fee: PHP {selectedTransaction.GetTransportFee():N2}");
+                Console.WriteLine($"Total Amount: PHP {selectedTransaction.GetTotalAmount():N2}");
+                Console.WriteLine($"Payment Method: {selectedTransaction.GetPaymentMethod()}");
+                Console.WriteLine($"Payment Status: {selectedTransaction.GetPaymentStatus()}");
+                Console.WriteLine($"Transaction Date: {selectedTransaction.GetTransactionDate():dd/MM/yyyy hh:mm tt}");
+                Console.WriteLine("===============================\n");
+
+                if (selectedTransaction.GetPaymentStatus() == "Paid")
+                {
+                    Console.WriteLine("This transaction has already been paid.\n");
+                    return;
+                }
+
+                Console.WriteLine("1. Record Payment");
+                Console.WriteLine("2. Back");
+                Console.Write("Choose an option: ");
+
+                string paymentChoice = Console.ReadLine() ?? "";
+
+                if (paymentChoice == "2")
+                {
+                    return;
+                }
+
+                if (paymentChoice != "1")
+                {
+                    Console.WriteLine("Invalid option.\n");
+                    return;
+                }
+
+                Console.WriteLine("\n===== PAYMENT METHOD =====");
+                Console.WriteLine("1. Cash");
+                Console.WriteLine("2. Bank Transfer");
+                Console.WriteLine("3. E-Wallet");
+                Console.Write("Choose payment method: ");
+
+                string methodChoice = Console.ReadLine() ?? "";
+
+                string paymentMethod;
+
+                switch (methodChoice)
+                {
+                    case "1":
+                        paymentMethod = "Cash";
+                        break;
+
+                    case "2":
+                        paymentMethod = "Bank Transfer";
+                        break;
+
+                    case "3":
+                        paymentMethod = "E-Wallet";
+                        break;
+
+                    default:
+                        Console.WriteLine("Invalid payment method.\n");
+                        return;
+                }
+
+                if (!selectedTransaction.SetPaymentMethod(paymentMethod))
+                {
+                    Console.WriteLine("Unable to set payment method.\n");
+                    return;
+                }
             }
-            public void TransactionPayment()
-            {
-            }
-            public int GetUserID()
-            {
-                return userID;
-            }
+
         }
         public class LGURepository
         {
@@ -2326,9 +2467,16 @@ namespace TillersTillTheEnd
 
                 currentTrip.EndStatus();
 
+                int transactionsCreated = 0;
+
                 foreach (Order order in currentTrip.GetOrders())
                 {
                     order.SetOrderStatus("Completed");
+
+                    if (TransactionManager.CreateTransaction(order))
+                    {
+                        transactionsCreated++;
+                    }
                 }
 
                 if (assignedVehicle != null)
@@ -2339,6 +2487,7 @@ namespace TillersTillTheEnd
 
                 Console.WriteLine("Trip successfully completed!");
                 Console.WriteLine("All orders have been marked as completed.");
+                Console.WriteLine($"{transactionsCreated} transaction(s) created.");
                 Console.WriteLine("Vehicle has been released.\n");
 
                 currentTrip = null;
@@ -2386,7 +2535,8 @@ namespace TillersTillTheEnd
             //getters
             public string GetSummary()
             {
-                return $"Driver ID: {driverID}\n" +
+                return $"Trip ID: {tripID}\n" + 
+                       $"Driver ID: {driverID}\n" +
                        $"Available Capacity: {availableCapacity} kg\n" +
                        $"Departure Date: {departureDate:d}\n" +
                        $"Arrival Date: {arrivalDate:d}\n" +
@@ -2533,6 +2683,10 @@ namespace TillersTillTheEnd
             public string GetOrderStatus()
             {
                 return orderStatus;
+            }
+            public decimal GetTotalPrice() 
+            {  
+                return totalPrice; 
             }
             public void SetOrderStatus(string status)
             {
@@ -2692,9 +2846,141 @@ namespace TillersTillTheEnd
             private string paymentStatus;
             private DateTime transactionDate;
 
-            public Transaction()
+            private const decimal BaseFee = 100m;
+            private const decimal ReferenceWeight = 100m;
+
+            public Transaction(int transactionID, int orderID, decimal productAmount, decimal orderWeight)
             {
+                if (transactionID <= 0 || orderID <= 0)
+                {
+                    throw new ArgumentException("Invalid transaction or order ID.");
+                }
+
+                if (productAmount < 0 || orderWeight <= 0)
+                {
+                    throw new ArgumentException("Invalid product amount or order weight.");
+                }
+
+                this.transactionID = transactionID;
+                this.orderID = orderID;
+                this.productAmount = productAmount;
+
+                this.transportFee = decimal.Round(
+                    BaseFee * (1 + (orderWeight / ReferenceWeight)),
+                    2,
+                    MidpointRounding.AwayFromZero
+                );
+
+                this.totalAmount = decimal.Round(
+                    productAmount + transportFee,
+                    2,
+                    MidpointRounding.AwayFromZero
+                );
+
+                this.paymentMethod = "Not Set";
+                this.paymentStatus = "Unpaid";
+                this.transactionDate = DateTime.Now;
             }
+
+            //Getters
+            public int GetTransactionID()
+            {
+                return transactionID;
+            }
+            public int GetOrderID()
+            {
+                return orderID;
+            }
+            public decimal GetProductAmount()
+            {
+                return productAmount;
+            }
+            public decimal GetTransportFee()
+            {
+                return transportFee;
+            }
+            public decimal GetTotalAmount()
+            {
+                return totalAmount;
+            }
+            public string GetPaymentMethod()
+            {
+                return paymentMethod;
+            }
+            public string GetPaymentStatus()
+            {
+                return paymentStatus;
+            }
+            public DateTime GetTransactionDate()
+            {
+                return transactionDate;
+            }
+
+            public bool SetPaymentMethod(string method)
+            {
+                if (paymentStatus != "Unpaid" || string.IsNullOrWhiteSpace(method))
+                {
+                    return false;
+                }
+
+                paymentMethod = method;
+                return true;
+            }
+            public bool MarkAsPaid()
+            {
+                if (paymentStatus != "Unpaid" || paymentMethod == "Not Set")
+                {
+                    return false;
+                }
+
+                paymentStatus = "Paid";
+                return true;
+            }
+
+
+        }
+        public class TransactionManager
+        {
+            private static List<Transaction> transactionList = new List<Transaction>();
+            private static int nextTransactionID = 1;
+
+            public static bool CreateTransaction(Order order)
+            {
+                if (order == null || order.GetOrderStatus() != "Completed")
+                {
+                    return false;
+                }
+
+                // Prevent duplicate transactions
+                if (transactionList.Any(t => t.GetOrderID() == order.GetOrderID()))
+                {
+                    return false;
+                }
+
+                decimal orderWeight = (decimal)order.GetQuantityOrdered();
+
+                if (orderWeight <= 0 || order.GetTotalPrice() < 0)
+                {
+                    return false;
+                }
+
+                Transaction transaction = new Transaction(
+                    nextTransactionID,
+                    order.GetOrderID(),
+                    order.GetTotalPrice(),
+                    orderWeight
+                );
+
+                transactionList.Add(transaction);
+                nextTransactionID++;
+
+                return true;
+            }
+            public static List<Transaction> GetTransactions()
+            {
+                return new List<Transaction>(transactionList);
+            }
+
         }
 
         static void Main(string[] args)
@@ -2738,11 +3024,12 @@ namespace TillersTillTheEnd
             Console.WriteLine("LGU: " + lguTest.GetUserID());
             Console.WriteLine("=======================\n");
 
-            // Open LGU menu
+            // test
             harvesterTest.HarvesterMenu();
             lguTest.LGUMenu();
             driverTest.DriverMenu();
-            
+            lguTest.LGUMenu();
+
         }
     }
 }
