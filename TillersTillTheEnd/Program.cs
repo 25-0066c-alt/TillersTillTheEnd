@@ -684,7 +684,6 @@ namespace TillersTillTheEnd
             }
         }
 
-        //Harvester manipulates Produce
         public class Harvester : User
         {
             private string produceLocation;
@@ -699,10 +698,8 @@ namespace TillersTillTheEnd
 
             public void HarvesterMenu()
             {
-                Console.Clear();
                 while (true)
                 {
-                    Console.Clear();
                     Console.WriteLine("===== ORDER MANAGEMENT =====");
 
                     Console.WriteLine("1. View Produce");
@@ -710,7 +707,7 @@ namespace TillersTillTheEnd
                     Console.WriteLine("3. View Ongoing Orders");
                     Console.WriteLine("4. Cancel Order");
                     Console.WriteLine("5. View Completed Orders");
-                    Console.WriteLine("6. Logout");
+                    Console.WriteLine("6. Exit");
 
                     Console.WriteLine("============================");
                     Console.Write("Choose an option: ");
@@ -741,7 +738,6 @@ namespace TillersTillTheEnd
                             break;
 
                         case "6":
-                            Console.Clear();
                             Console.WriteLine("Exiting Order Management...");
                             return;
 
@@ -755,14 +751,11 @@ namespace TillersTillTheEnd
             //Order Related Stuff
             public void CreateOrder()
             {
-                Console.Clear();
-
                 Console.WriteLine("===== CREATE ORDER =====");
 
                 if (produceList.Count == 0)
                 {
                     Console.WriteLine("You have no produce listed.\n");
-                    Pause();
                     return;
                 }
 
@@ -782,7 +775,6 @@ namespace TillersTillTheEnd
                 if (!found)
                 {
                     Console.WriteLine("You have no available produce.\n");
-                    Pause();
                     return;
                 }
 
@@ -811,7 +803,6 @@ namespace TillersTillTheEnd
                 if (selectedProduce == null)
                 {
                     Console.WriteLine("Produce not found or unavailable.\n");
-                    Pause();
                     return;
                 }
 
@@ -864,8 +855,6 @@ namespace TillersTillTheEnd
             }
             public void ViewOngoingOrder()
             {
-                Console.Clear();
-
                 Console.WriteLine("===== YOUR ONGOING ORDERS =====");
 
                 bool found = false;
@@ -887,15 +876,12 @@ namespace TillersTillTheEnd
                 if (!found)
                 {
                     Console.WriteLine("You currently have no ongoing orders.\n");
-                    Pause();
                 }
 
                 Console.WriteLine("===============================\n");
             }
             public void CancelOrder()
             {
-                Console.Clear();
-
                 Console.WriteLine("===== CANCEL ORDER =====");
 
                 bool found = false;
@@ -913,7 +899,6 @@ namespace TillersTillTheEnd
                 if (!found)
                 {
                     Console.WriteLine("You have no ongoing orders to cancel.\n");
-                    Pause();
                     return;
                 }
 
@@ -941,7 +926,6 @@ namespace TillersTillTheEnd
                 if (selectedOrder == null)
                 {
                     Console.WriteLine("Order not found or cannot be cancelled.\n");
-                    Pause();
                     return;
                 }
 
@@ -970,7 +954,6 @@ namespace TillersTillTheEnd
             }
             public void ViewCompletedOrders()
             {
-                Console.Clear();
                 Console.WriteLine("===== YOUR COMPLETED ORDERS =====");
 
                 bool found = false;
@@ -989,7 +972,6 @@ namespace TillersTillTheEnd
                 if (!found)
                 {
                     Console.WriteLine("You currently have no completed orders.\n");
-                    Pause();
                 }
 
                 Console.WriteLine("=================================\n");
@@ -999,16 +981,13 @@ namespace TillersTillTheEnd
             //Produce Related Stuff
             public void ViewProduce()
             {
-                Console.Clear();
                 while (true)
                 {
-                    Console.Clear();
                     Console.WriteLine("===== YOUR PRODUCE =====");
 
                     if (produceList.Count == 0)
                     {
                         Console.WriteLine("You currently have no produce listed.\n");
-                        Pause();
                     }
                     else
                     {
@@ -1048,7 +1027,6 @@ namespace TillersTillTheEnd
                             return;
 
                         case "5":
-                            Console.Clear();
                             Console.WriteLine("Exiting...");
                             return;
 
@@ -1060,9 +1038,6 @@ namespace TillersTillTheEnd
             }
             public void AddProduce()
             {
-                Console.Clear();
-                Console.WriteLine("===== ADD PRODUCE SCREEN =====");
-
                 string produceName = "";
                 decimal price = 0;
                 double quantity = 0;
@@ -1146,22 +1121,13 @@ namespace TillersTillTheEnd
                 produceList.Add(newProduce);
                 nextProduceID++;
 
-                Console.Clear();
-                Console.WriteLine("===== ADD PRODUCE RESULT =====");
-                Console.WriteLine($"'{produceName}' has been added to your produce list successfully!\n");
-                Pause();
+                Console.WriteLine("\nProduce successfully added!\n");
             }
             public void RemoveProduce()
             {
-                Console.Clear();
-                Console.WriteLine("===== REMOVE PRODUCE SCREEN =====");
-
                 if (produceList.Count == 0)
                 {
-                    Console.Clear();
-                    Console.WriteLine("===== REMOVE PRODUCE SCREEN =====");
                     Console.WriteLine("You currently have no produce listed.\n");
-                    Pause();
                     return;
                 }
 
@@ -1182,10 +1148,7 @@ namespace TillersTillTheEnd
 
                 if (!int.TryParse(input, out int produceID))
                 {
-                    Console.Clear();
-                    Console.WriteLine("===== REMOVE PRODUCE SCREEN =====");
                     Console.WriteLine("Invalid ID.\n");
-                    Pause();
                     return;
                 }
 
@@ -1206,44 +1169,27 @@ namespace TillersTillTheEnd
 
                     if (hasActiveOrders)
                     {
-                        Console.Clear();
-                        Console.WriteLine("===== REMOVE PRODUCE RESULT =====");
                         Console.WriteLine("Cannot remove produce because it has active orders.\n");
-                        Pause();
                         return;
                     }
                     produceList.Remove(produceToRemove);
-                    Console.Clear();
-                    Console.WriteLine("===== REMOVE PRODUCE RESULT =====");
                     Console.WriteLine("Produce successfully removed!\n");
-                    Pause();
                 }
                 else
                 {
-                    Console.Clear();
-                    Console.WriteLine("===== REMOVE PRODUCE SCREEN =====");
                     Console.WriteLine("Produce ID not found.\n");
-                    Pause();
                 }
             }
             public void UpdateProduce()
             {
-                Console.Clear();
-                Console.WriteLine("===== UPDATE PRODUCE SCREEN =====");
-
                 if (produceList.Count == 0)
                 {
-                    Console.Clear();
-                    Console.WriteLine("===== UPDATE PRODUCE SCREEN =====");
                     Console.WriteLine("You currently have no produce listed.\n");
-                    Pause();
                     return;
                 }
 
                 while (true)
                 {
-                    Console.Clear();
-                    Console.WriteLine("===== UPDATE PRODUCE SCREEN =====");
                     Console.WriteLine("===== YOUR PRODUCE =====");
 
                     foreach (Produce produce in produceList)
@@ -1261,10 +1207,7 @@ namespace TillersTillTheEnd
 
                     if (!int.TryParse(input, out int produceID))
                     {
-                        Console.Clear();
-                        Console.WriteLine("===== UPDATE PRODUCE SCREEN =====");
                         Console.WriteLine("Invalid ID. Please enter a number.\n");
-                        Pause();
                         continue;
                     }
 
@@ -1274,10 +1217,7 @@ namespace TillersTillTheEnd
 
                     if (selectedProduce == null)
                     {
-                        Console.Clear();
-                        Console.WriteLine("===== UPDATE PRODUCE SCREEN =====");
                         Console.WriteLine("Produce ID not found.\n");
-                        Pause();
                         continue;
                     }
 
@@ -1364,13 +1304,9 @@ namespace TillersTillTheEnd
             }
             public void Update()
             {
-                Console.Clear();
-                Console.WriteLine("===== UPDATE PRODUCE DETAILS SCREEN =====");
                 while (true)
                 {
-                    Console.Clear();
-                    Console.WriteLine("===== UPDATE PRODUCE DETAILS SCREEN =====");
-                    Console.WriteLine($"Editing Produce ID: {produceID}");
+                    Console.WriteLine($"\nEditing Produce ID: {produceID}");
                     Console.WriteLine("1. Produce Name");
                     Console.WriteLine("2. Price per KG");
                     Console.WriteLine("3. Quantity (in KG)");
@@ -1392,10 +1328,7 @@ namespace TillersTillTheEnd
 
                             if (string.IsNullOrWhiteSpace(newName))
                             {
-                                Console.Clear();
-                                Console.WriteLine("===== UPDATE PRODUCE DETAILS SCREEN =====");
                                 Console.WriteLine("Invalid name.\n");
-                                Pause();
                                 break;
                             }
 
@@ -1413,10 +1346,7 @@ namespace TillersTillTheEnd
 
                             if (!decimal.TryParse(priceInput, out decimal newPrice) || newPrice <= 0)
                             {
-                                Console.Clear();
-                                Console.WriteLine("===== UPDATE PRODUCE DETAILS SCREEN =====");
                                 Console.WriteLine("Invalid price.\n");
-                                Pause();
                                 break;
                             }
 
@@ -1434,10 +1364,7 @@ namespace TillersTillTheEnd
 
                             if (!double.TryParse(quantityInput, out double newQuantity) || newQuantity <= 0)
                             {
-                                Console.Clear();
-                                Console.WriteLine("===== UPDATE PRODUCE DETAILS SCREEN =====");
                                 Console.WriteLine("Invalid quantity.\n");
-                                Pause();
                                 break;
                             }
 
@@ -1460,10 +1387,7 @@ namespace TillersTillTheEnd
                                 System.Globalization.DateTimeStyles.None,
                                 out DateTime newDate))
                             {
-                                Console.Clear();
-                                Console.WriteLine("===== UPDATE PRODUCE DETAILS SCREEN =====");
                                 Console.WriteLine("Invalid date format.\n");
-                                Pause();
                                 break;
                             }
 
@@ -1490,10 +1414,7 @@ namespace TillersTillTheEnd
 
                             if (string.IsNullOrEmpty(newStatus))
                             {
-                                Console.Clear();
-                                Console.WriteLine("===== UPDATE PRODUCE DETAILS SCREEN =====");
                                 Console.WriteLine("Invalid status option.\n");
-                                Pause();
                                 break;
                             }
 
@@ -1521,18 +1442,12 @@ namespace TillersTillTheEnd
 
                     if (confirm == "Y")
                     {
-                        Console.Clear();
-                        Console.WriteLine("===== UPDATE PRODUCE RESULT =====");
                         Console.WriteLine($"{fieldName} successfully updated!\n");
-                        Pause();
                         return true;
                     }
                     else if (confirm == "N")
                     {
-                        Console.Clear();
-                        Console.WriteLine("===== UPDATE PRODUCE RESULT =====");
                         Console.WriteLine("Update cancelled.\n");
-                        Pause();
                         return false;
                     }
                     else
@@ -1569,10 +1484,8 @@ namespace TillersTillTheEnd
             }
             public void LGUMenu()
             {
-                Console.Clear();
                 while (true)
                 {
-                    Console.Clear();
                     Console.WriteLine("===== LGU MANAGEMENT =====");
 
                     Console.WriteLine("1. View Available Orders");
@@ -1580,7 +1493,7 @@ namespace TillersTillTheEnd
                     Console.WriteLine("3. Release Order");
                     Console.WriteLine("4. View Vehicles");
                     Console.WriteLine("5. View Completed Orders");
-                    Console.WriteLine("6. Logout");
+                    Console.WriteLine("6. Exit");
 
                     Console.WriteLine("==========================");
                     Console.Write("Choose an option: ");
@@ -1611,12 +1524,11 @@ namespace TillersTillTheEnd
                             break;
 
                         case "6":
-                            Console.Clear();
                             Console.WriteLine("Exiting LGU Management...");
                             return;
 
                         default:
-                            Console.WriteLine("Invalid option. Please enter 1 to 6.\n");
+                            Console.WriteLine("Invalid option. Please enter 1 to 7.\n");
                             break;
                     }
                 }
@@ -1631,10 +1543,8 @@ namespace TillersTillTheEnd
             //order stuff
             public void ViewAvailableOrder()
             {
-                Console.Clear();
                 while (true)
                 {
-                    Console.Clear();
                     Console.WriteLine("===== AVAILABLE ORDERS =====");
 
                     bool found = false;
@@ -1652,7 +1562,6 @@ namespace TillersTillTheEnd
                     if (!found)
                     {
                         Console.WriteLine("There are currently no available orders.\n");
-                        Pause();
                         return;
                     }
 
@@ -1682,9 +1591,6 @@ namespace TillersTillTheEnd
             }
             public void AcceptAvailableOrder()
             {
-                Console.Clear();
-                Console.WriteLine("===== ACCEPT ORDER SCREEN =====");
-
                 Console.Write("Enter Order ID to accept: ");
 
                 if (!int.TryParse(Console.ReadLine(), out int selectedID))
@@ -1701,7 +1607,6 @@ namespace TillersTillTheEnd
                 if (selectedOrder == null)
                 {
                     Console.WriteLine("Order not found or is no longer available.\n");
-                    Pause();
                     return;
                 }
 
@@ -1718,10 +1623,8 @@ namespace TillersTillTheEnd
             }
             public void ViewAcceptedAvailableOrder()
             {
-                Console.Clear();
                 while (true)
                 {
-                    Console.Clear();
                     Console.WriteLine("===== YOUR ACCEPTED ORDERS =====");
 
                     bool found = false;
@@ -1742,7 +1645,6 @@ namespace TillersTillTheEnd
                     if (!found)
                     {
                         Console.WriteLine("You currently have no accepted orders.\n");
-                        Pause();
                         return;
                     }
 
@@ -1770,8 +1672,6 @@ namespace TillersTillTheEnd
             }
             public void ReleaseOrder()
             {
-                Console.Clear();
-
                 Console.WriteLine("===== RELEASE ORDER =====");
 
                 bool found = false;
@@ -1790,7 +1690,6 @@ namespace TillersTillTheEnd
                 if (!found)
                 {
                     Console.WriteLine("You have no orders available for release.\n");
-                    Pause();
                     return;
                 }
 
@@ -1828,16 +1727,13 @@ namespace TillersTillTheEnd
             //vehicle stuff for LGU
             public void ViewVehicles()
             {
-                Console.Clear();
                 while (true)
                 {
-                    Console.Clear();
                     Console.WriteLine("===== YOUR VEHICLES =====");
 
                     if (vehicleList.Count == 0)
                     {
                         Console.WriteLine("You currently have no vehicles registered.\n");
-                        Pause();
                     }
                     else
                     {
@@ -1872,7 +1768,6 @@ namespace TillersTillTheEnd
                             break;
 
                         case "4":
-                            Console.Clear();
                             Console.WriteLine("Exiting...");
                             return;
 
@@ -1884,9 +1779,6 @@ namespace TillersTillTheEnd
             }
             public void AddVehicle()
             {
-                Console.Clear();
-                Console.WriteLine("===== ADD VEHICLE SCREEN =====");
-
                 string plateNumber = "";
                 string model = "";
                 string vehicleType = "";
@@ -1970,12 +1862,9 @@ namespace TillersTillTheEnd
             }
             public void RemoveVehicle()
             {
-                Console.Clear();
-
                 if (vehicleList.Count == 0)
                 {
                     Console.WriteLine("You currently have no vehicles registered.\n");
-                    Pause();
                     return;
                 }
 
@@ -2007,7 +1896,6 @@ namespace TillersTillTheEnd
                 if (vehicleToRemove == null)
                 {
                     Console.WriteLine("Vehicle ID not found.\n");
-                    Pause();
                     return;
                 }
 
@@ -2038,18 +1926,14 @@ namespace TillersTillTheEnd
             }
             public void UpdateVehicle()
             {
-                Console.Clear();
-
                 if (vehicleList.Count == 0)
                 {
                     Console.WriteLine("You currently have no vehicles registered.\n");
-                    Pause();
                     return;
                 }
 
                 while (true)
                 {
-                    Console.Clear();
                     Console.WriteLine("===== YOUR VEHICLES =====");
 
                     foreach (Vehicle vehicle in vehicleList)
@@ -2078,7 +1962,6 @@ namespace TillersTillTheEnd
                     if (selectedVehicle == null)
                     {
                         Console.WriteLine("Vehicle ID not found.\n");
-                        Pause();
                         continue;
                     }
 
@@ -2089,11 +1972,8 @@ namespace TillersTillTheEnd
 
             public void ViewCompletedOrders()
             {
-                Console.Clear();
-
                 while (true)
                 {
-                    Console.Clear();
                     Console.WriteLine("===== COMPLETED ORDERS =====");
 
                     bool found = false;
@@ -2112,7 +1992,6 @@ namespace TillersTillTheEnd
                     if (!found)
                     {
                         Console.WriteLine("You currently have no completed orders.\n");
-                        Pause();
                         return;
                     }
 
@@ -2141,9 +2020,6 @@ namespace TillersTillTheEnd
             }
             public void ManageTransactionPayment()
             {
-                Console.Clear();
-                Console.WriteLine("===== TRANSACTION AND PAYMENT SCREEN =====");
-
                 Console.WriteLine("===== TRANSACTION MANAGEMENT =====");
 
                 List<Order> completedOrders = OrderManager.GetOrders()
@@ -2154,7 +2030,6 @@ namespace TillersTillTheEnd
                 if (completedOrders.Count == 0)
                 {
                     Console.WriteLine("You have no completed orders.\n");
-                    Pause();
                     return;
                 }
 
@@ -2185,7 +2060,6 @@ namespace TillersTillTheEnd
                 if (selectedOrder == null)
                 {
                     Console.WriteLine("Order not found in your completed orders.\n");
-                    Pause();
                     return;
                 }
 
@@ -2197,7 +2071,6 @@ namespace TillersTillTheEnd
                 if (selectedTransaction == null)
                 {
                     Console.WriteLine("No transaction found for this order.\n");
-                    Pause();
                     return;
                 }
 
@@ -2269,27 +2142,6 @@ namespace TillersTillTheEnd
                     Console.WriteLine("Unable to set payment method.\n");
                     return;
                 }
-
-                Console.Write("\nConfirm that payment has been received? (Y/N): ");
-                string confirmation = (Console.ReadLine() ?? "").Trim().ToUpper();
-
-                if (confirmation == "Y")
-                {
-                    if (selectedTransaction.MarkAsPaid())
-                    {
-                        Console.WriteLine("\nPayment successfully marked as PAID!");
-                    }
-                    else
-                    {
-                        Console.WriteLine("\nUnable to update payment status.");
-                    }
-                }
-                else
-                {
-                    Console.WriteLine("\nPayment status remains UNPAID.");
-                }
-
-                Pause();
             }
 
         }
@@ -2401,13 +2253,9 @@ namespace TillersTillTheEnd
             }
             public void Update()
             {
-                Console.Clear();
-                Console.WriteLine("===== UPDATE VEHICLE DETAILS SCREEN =====");
                 while (true)
                 {
-                    Console.Clear();
-                    Console.WriteLine("===== UPDATE VEHICLE DETAILS SCREEN =====");
-                    Console.WriteLine($"Editing Vehicle ID: {vehicleID}");
+                    Console.WriteLine($"\nEditing Vehicle ID: {vehicleID}");
                     Console.WriteLine("1. Plate Number");
                     Console.WriteLine("2. Vehicle Model");
                     Console.WriteLine("3. Vehicle Type");
@@ -2514,18 +2362,12 @@ namespace TillersTillTheEnd
 
                     if (confirm == "Y")
                     {
-                        Console.Clear();
-                        Console.WriteLine("===== UPDATE VEHICLE RESULT =====");
                         Console.WriteLine($"{fieldName} successfully updated!\n");
-                        Pause();
                         return true;
                     }
                     else if (confirm == "N")
                     {
-                        Console.Clear();
-                        Console.WriteLine("===== UPDATE VEHICLE RESULT =====");
                         Console.WriteLine("Update cancelled.\n");
-                        Pause();
                         return false;
                     }
                     else
@@ -2564,9 +2406,6 @@ namespace TillersTillTheEnd
             }
             public void DriverMenu()
             {
-                Console.Clear();
-                Console.WriteLine("===== DRIVER MAIN MENU =====");
-
                 IReadOnlyList<LGU> lguList = LGURepository.GetLGUs();
 
                 LGU assignedLGU = null;
@@ -2583,7 +2422,6 @@ namespace TillersTillTheEnd
                 if (assignedLGU == null)
                 {
                     Console.WriteLine("Assigned LGU not found.\n");
-                    Pause();
                     return;
                 }
 
@@ -2591,12 +2429,11 @@ namespace TillersTillTheEnd
 
                 while (true)
                 {
-                    Console.Clear();
                     Console.WriteLine("===== DRIVER MANAGEMENT =====");
                     Console.WriteLine("1. View Vehicle");
                     Console.WriteLine("2. View Orders");
                     Console.WriteLine("3. View Trip Details");
-                    Console.WriteLine("4. Logout");
+                    Console.WriteLine("4. Exit");
                     Console.WriteLine("=============================");
                     Console.Write("Choose an option: ");
 
@@ -2618,7 +2455,6 @@ namespace TillersTillTheEnd
                             break;
 
                         case "4":
-                            Console.Clear();
                             Console.WriteLine("Exiting Driver Management...");
                             return;
 
@@ -2632,16 +2468,13 @@ namespace TillersTillTheEnd
             //VehicleMenu
             public void ViewVehicle(List<Vehicle> vehicleList)
             {
-                Console.Clear();
                 while (true)
                 {
-                    Console.Clear();
                     Console.WriteLine("===== YOUR VEHICLE =====");
 
                     if (assignedVehicle == null)
                     {
                         Console.WriteLine("You currently have no vehicle assigned.\n");
-                        Pause();
                     }
                     else
                     {
@@ -2668,7 +2501,6 @@ namespace TillersTillTheEnd
                             break;
 
                         case "3":
-                            Console.Clear();
                             Console.WriteLine("Exiting...");
                             return;
 
@@ -2680,7 +2512,6 @@ namespace TillersTillTheEnd
             }
             public void SelectVehicle(List<Vehicle> vehicleList)
             {
-                Console.Clear();
                 if (assignedVehicle != null)
                 {
                     Console.WriteLine("You already have a vehicle selected. Release it first.\n");
@@ -2702,7 +2533,6 @@ namespace TillersTillTheEnd
                 if (availableVehicles.Count == 0)
                 {
                     Console.WriteLine("No available vehicles.\n");
-                    Pause();
                     return;
                 }
 
@@ -2728,7 +2558,6 @@ namespace TillersTillTheEnd
                 if (selectedVehicle == null)
                 {
                     Console.WriteLine("Vehicle not found.\n");
-                    Pause();
                     return;
                 }
 
@@ -2739,13 +2568,9 @@ namespace TillersTillTheEnd
             }
             public void ReleaseVehicle()
             {
-                Console.Clear();
-                Console.WriteLine("===== RELEASE VEHICLE SCREEN =====");
-
                 if (assignedVehicle == null)
                 {
                     Console.WriteLine("You currently have no vehicle selected.\n");
-                    Pause();
                     return;
                 }
 
@@ -2764,10 +2589,8 @@ namespace TillersTillTheEnd
             //ViewOrderMenu
             public void ViewOrders()
             {
-                Console.Clear();
                 while (true)
                 {
-                    Console.Clear();
                     Console.WriteLine("===== AVAILABLE ORDERS =====");
 
                     List<Order> orders = OrderManager.GetOrders();
@@ -2788,7 +2611,6 @@ namespace TillersTillTheEnd
                     if (!found)
                     {
                         Console.WriteLine("There are currently no available orders.\n");
-                        Pause();
                     }
 
                     Console.WriteLine("============================");
@@ -2809,12 +2631,10 @@ namespace TillersTillTheEnd
                             else
                             {
                                 Console.WriteLine("There are no available orders to accept.\n");
-                                Pause();
                             }
                             break;
 
                         case "2":
-                            Console.Clear();
                             Console.WriteLine("Exiting...");
                             return;
 
@@ -2826,9 +2646,6 @@ namespace TillersTillTheEnd
             }
             public void AcceptOrders()
             {
-                Console.Clear();
-                Console.WriteLine("===== ACCEPT ORDERS SCREEN =====");
-
                 if (assignedVehicle == null)
                 {
                     Console.WriteLine("Please select a vehicle first.\n");
@@ -2860,7 +2677,6 @@ namespace TillersTillTheEnd
                 if (!found)
                 {
                     Console.WriteLine("There are no available orders to accept.\n");
-                    Pause();
                     return;
                 }
 
@@ -2945,16 +2761,13 @@ namespace TillersTillTheEnd
             //ViewTripDetails Menu
             public void ViewTripDetails()
             {
-                Console.Clear();
                 while (true)
                 {
-                    Console.Clear();
                     Console.WriteLine("===== YOUR TRIPS =====");
 
                     if (tripList.Count == 0)
                     {
                         Console.WriteLine("You currently have no trips.\n");
-                        Pause();
                         return;
                     }
 
@@ -2987,14 +2800,11 @@ namespace TillersTillTheEnd
                     if (selectedTrip == null)
                     {
                         Console.WriteLine("Trip not found.\n");
-                        Pause();
                         continue;
                     }
 
                     while (true)
                     {
-                        Console.Clear();
-                        Console.WriteLine("===== TRIP DETAILS SCREEN =====");
                         Console.WriteLine("\n===== TRIP DETAILS =====");
                         Console.WriteLine(selectedTrip.GetSummary());
 
@@ -3005,7 +2815,6 @@ namespace TillersTillTheEnd
                         if (orders.Count == 0)
                         {
                             Console.WriteLine("There are no orders in this trip.");
-                            Pause();
                         }
                         else
                         {
@@ -3069,14 +2878,10 @@ namespace TillersTillTheEnd
             }
             public void RemoveOrders()
             {
-                Console.Clear();
-                Console.WriteLine("===== REMOVE TRIP ORDERS SCREEN =====");
-
                 if (currentTrip == null ||
                     currentTrip.GetTripStatus() != "Preparing")
                 {
                     Console.WriteLine("You currently have no preparing trip.\n");
-                    Pause();
                     return;
                 }
 
@@ -3085,7 +2890,6 @@ namespace TillersTillTheEnd
                 if (orders.Count == 0)
                 {
                     Console.WriteLine("Your trip currently has no orders.\n");
-                    Pause();
                     return;
                 }
 
@@ -3119,26 +2923,20 @@ namespace TillersTillTheEnd
                 else
                 {
                     Console.WriteLine("Order not found or cannot be removed.\n");
-                    Pause();
                 }
             }
             public void StartTrip()
             {
-                Console.Clear();
-                Console.WriteLine("===== START TRIP SCREEN =====");
-
                 if (currentTrip == null ||
                     currentTrip.GetTripStatus() != "Preparing")
                 {
                     Console.WriteLine("You currently have no preparing trip.\n");
-                    Pause();
                     return;
                 }
 
                 if (currentTrip.GetOrders().Count == 0)
                 {
                     Console.WriteLine("Your trip has no orders to start.\n");
-                    Pause();
                     return;
                 }
 
@@ -3159,14 +2957,10 @@ namespace TillersTillTheEnd
             }
             public void EndTrip()
             {
-                Console.Clear();
-                Console.WriteLine("===== END TRIP SCREEN =====");
-
                 if (currentTrip == null ||
                     currentTrip.GetTripStatus() != "Ongoing")
                 {
                     Console.WriteLine("You currently have no ongoing trip.\n");
-                    Pause();
                     return;
                 }
 
@@ -3724,8 +3518,13 @@ namespace TillersTillTheEnd
                 "driver"
             );
 
-            // Load the existing LGU data before users log in or register.
+            harvesterTest.HarvesterMenu();
+            lguTest.LGUMenu();
+            driverTest.DriverMenu();
+            lguTest.LGUMenu();
+            harvesterTest.HarvesterMenu();
 
+            /*
             while (true)
             {
                 Console.Clear();
@@ -3821,7 +3620,7 @@ namespace TillersTillTheEnd
                         Console.ReadKey();
                         break;
                 }
-            }
+            }*/
         }
     }
 }
