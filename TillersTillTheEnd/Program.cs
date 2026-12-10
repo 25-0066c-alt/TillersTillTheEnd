@@ -1538,6 +1538,11 @@ namespace TillersTillTheEnd
             {
                 return userID;
             }
+            public string GetLGULocation()
+            {
+                return lguLocation;
+            }
+
             public void LGUMenu()
             {
                 while (true)
