@@ -700,17 +700,24 @@ namespace TillersTillTheEnd
             {
                 while (true)
                 {
-                    Console.WriteLine("===== ORDER MANAGEMENT =====");
-
-                    Console.WriteLine("1. View Produce");
-                    Console.WriteLine("2. Create Order");
-                    Console.WriteLine("3. View Ongoing Orders");
-                    Console.WriteLine("4. Cancel Order");
-                    Console.WriteLine("5. View Completed Orders");
-                    Console.WriteLine("6. Exit");
-
-                    Console.WriteLine("============================");
-                    Console.Write("Choose an option: ");
+                    Console.Clear();
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+                    Console.WriteLine("╔══════════════════════════════════════════════╗");
+                    Console.WriteLine("║              HARVESTER MANAGEMENT            ║");
+                    Console.WriteLine("╠══════════════════════════════════════════════╣");
+                    Console.ResetColor();
+                    Console.ForegroundColor = ConsoleColor.Cyan;
+                    Console.WriteLine("║  [1]  View Produce                           ║");
+                    Console.WriteLine("║  [2]  Create Order                           ║");
+                    Console.WriteLine("║  [3]  View Ongoing Orders                    ║");
+                    Console.WriteLine("║  [4]  Cancel Order                           ║");
+                    Console.WriteLine("║  [5]  View Completed Orders                  ║");
+                    Console.WriteLine("║  [6]  Exit                                   ║");
+                    Console.ResetColor();
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+                    Console.WriteLine("╚══════════════════════════════════════════════╝");
+                    Console.ResetColor();
+                    Console.Write("  Enter your choice: ");
 
                     string choice = Console.ReadLine() ?? "";
                     Console.WriteLine();
@@ -745,13 +752,20 @@ namespace TillersTillTheEnd
                             Console.WriteLine("Invalid option. Please enter 1 to 6.\n");
                             break;
                     }
+                    Console.ForegroundColor = ConsoleColor.DarkGray;
+                    Console.WriteLine("\nPress any key to continue...");
+                    Console.ResetColor();
+                    Console.ReadKey(true);
+
                 }
             }
 
             //Order Related Stuff
             public void CreateOrder()
             {
+                Console.ForegroundColor = ConsoleColor.Yellow;
                 Console.WriteLine("===== CREATE ORDER =====");
+                Console.ResetColor();
 
                 if (produceList.Count == 0)
                 {
@@ -759,7 +773,11 @@ namespace TillersTillTheEnd
                     return;
                 }
 
+                Console.ForegroundColor = ConsoleColor.Yellow;
+
                 Console.WriteLine("===== AVAILABLE PRODUCE =====");
+
+                Console.ResetColor();
 
                 bool found = false;
 
@@ -778,7 +796,11 @@ namespace TillersTillTheEnd
                     return;
                 }
 
+                Console.ForegroundColor = ConsoleColor.Yellow;
+
                 Console.WriteLine("=============================");
+
+                Console.ResetColor();
 
                 Console.Write("Enter Produce ID: ");
 
@@ -849,13 +871,19 @@ namespace TillersTillTheEnd
                 nextOrderID++;
 
                 Console.WriteLine("\nOrder successfully created!");
+                Console.ForegroundColor = ConsoleColor.Yellow;
                 Console.WriteLine("=========================");
+                Console.ResetColor();
                 Console.WriteLine(newOrder.GetSummary());
+                Console.ForegroundColor = ConsoleColor.Yellow;
                 Console.WriteLine("=========================\n");
+                Console.ResetColor();
             }
             public void ViewOngoingOrder()
             {
+                Console.ForegroundColor = ConsoleColor.Yellow;
                 Console.WriteLine("===== YOUR ONGOING ORDERS =====");
+                Console.ResetColor();
 
                 bool found = false;
 
@@ -878,11 +906,17 @@ namespace TillersTillTheEnd
                     Console.WriteLine("You currently have no ongoing orders.\n");
                 }
 
+                Console.ForegroundColor = ConsoleColor.Yellow;
+
                 Console.WriteLine("===============================\n");
+
+                Console.ResetColor();
             }
             public void CancelOrder()
             {
+                Console.ForegroundColor = ConsoleColor.Yellow;
                 Console.WriteLine("===== CANCEL ORDER =====");
+                Console.ResetColor();
 
                 bool found = false;
 
@@ -954,7 +988,9 @@ namespace TillersTillTheEnd
             }
             public void ViewCompletedOrders()
             {
+                Console.ForegroundColor = ConsoleColor.Yellow;
                 Console.WriteLine("===== YOUR COMPLETED ORDERS =====");
+                Console.ResetColor();
 
                 bool found = false;
 
@@ -974,7 +1010,11 @@ namespace TillersTillTheEnd
                     Console.WriteLine("You currently have no completed orders.\n");
                 }
 
+                Console.ForegroundColor = ConsoleColor.Yellow;
+
                 Console.WriteLine("=================================\n");
+
+                Console.ResetColor();
             }
 
 
@@ -983,7 +1023,10 @@ namespace TillersTillTheEnd
             {
                 while (true)
                 {
+                    Console.Clear();
+                    Console.ForegroundColor = ConsoleColor.Yellow;
                     Console.WriteLine("===== YOUR PRODUCE =====");
+                    Console.ResetColor();
 
                     if (produceList.Count == 0)
                     {
@@ -997,7 +1040,11 @@ namespace TillersTillTheEnd
                         }
                     }
 
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+
                     Console.WriteLine("========================");
+
+                    Console.ResetColor();
                     Console.WriteLine("1. Add Produce");
                     Console.WriteLine("2. Remove Produce");
                     Console.WriteLine("3. Update Produce");
@@ -1034,6 +1081,11 @@ namespace TillersTillTheEnd
                             Console.WriteLine("Invalid option. Please enter 1 to 5.\n");
                             break;
                     }
+                    Console.ForegroundColor = ConsoleColor.DarkGray;
+                    Console.WriteLine("\nPress any key to continue...");
+                    Console.ResetColor();
+                    Console.ReadKey(true);
+
                 }
             }
             public void AddProduce()
@@ -1131,7 +1183,11 @@ namespace TillersTillTheEnd
                     return;
                 }
 
+                Console.ForegroundColor = ConsoleColor.Yellow;
+
                 Console.WriteLine("===== YOUR PRODUCE =====");
+
+                Console.ResetColor();
 
                 foreach (Produce produce in produceList)
                 {
@@ -1190,7 +1246,9 @@ namespace TillersTillTheEnd
 
                 while (true)
                 {
+                    Console.ForegroundColor = ConsoleColor.Yellow;
                     Console.WriteLine("===== YOUR PRODUCE =====");
+                    Console.ResetColor();
 
                     foreach (Produce produce in produceList)
                     {
@@ -1306,6 +1364,7 @@ namespace TillersTillTheEnd
             {
                 while (true)
                 {
+                    Console.Clear();
                     Console.WriteLine($"\nEditing Produce ID: {produceID}");
                     Console.WriteLine("1. Produce Name");
                     Console.WriteLine("2. Price per KG");
@@ -1431,6 +1490,11 @@ namespace TillersTillTheEnd
                             Console.WriteLine("Invalid option. Please enter 1 to 6.\n");
                             break;
                     }
+                    Console.ForegroundColor = ConsoleColor.DarkGray;
+                    Console.WriteLine("\nPress any key to continue...");
+                    Console.ResetColor();
+                    Console.ReadKey(true);
+
                 }
             }
             private bool ConfirmUpdate(string fieldName, string oldValue, string newValue)
@@ -1486,17 +1550,24 @@ namespace TillersTillTheEnd
             {
                 while (true)
                 {
-                    Console.WriteLine("===== LGU MANAGEMENT =====");
-
-                    Console.WriteLine("1. View Available Orders");
-                    Console.WriteLine("2. View Accepted Orders");
-                    Console.WriteLine("3. Release Order");
-                    Console.WriteLine("4. View Vehicles");
-                    Console.WriteLine("5. View Completed Orders");
-                    Console.WriteLine("6. Exit");
-
-                    Console.WriteLine("==========================");
-                    Console.Write("Choose an option: ");
+                    Console.Clear();
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+                    Console.WriteLine("╔══════════════════════════════════════════════╗");
+                    Console.WriteLine("║                 LGU MANAGEMENT               ║");
+                    Console.WriteLine("╠══════════════════════════════════════════════╣");
+                    Console.ResetColor();
+                    Console.ForegroundColor = ConsoleColor.Cyan;
+                    Console.WriteLine("║  [1]  View Available Orders                  ║");
+                    Console.WriteLine("║  [2]  View Accepted Orders                   ║");
+                    Console.WriteLine("║  [3]  Release Order                          ║");
+                    Console.WriteLine("║  [4]  View Vehicles                          ║");
+                    Console.WriteLine("║  [5]  View Completed Orders                  ║");
+                    Console.WriteLine("║  [6]  Exit                                   ║");
+                    Console.ResetColor();
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+                    Console.WriteLine("╚══════════════════════════════════════════════╝");
+                    Console.ResetColor();
+                    Console.Write("  Enter your choice: ");
 
                     string choice = Console.ReadLine() ?? "";
                     Console.WriteLine();
@@ -1531,6 +1602,11 @@ namespace TillersTillTheEnd
                             Console.WriteLine("Invalid option. Please enter 1 to 7.\n");
                             break;
                     }
+                    Console.ForegroundColor = ConsoleColor.DarkGray;
+                    Console.WriteLine("\nPress any key to continue...");
+                    Console.ResetColor();
+                    Console.ReadKey(true);
+
                 }
             }
 
@@ -1545,7 +1621,10 @@ namespace TillersTillTheEnd
             {
                 while (true)
                 {
+                    Console.Clear();
+                    Console.ForegroundColor = ConsoleColor.Yellow;
                     Console.WriteLine("===== AVAILABLE ORDERS =====");
+                    Console.ResetColor();
 
                     bool found = false;
 
@@ -1565,7 +1644,11 @@ namespace TillersTillTheEnd
                         return;
                     }
 
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+
                     Console.WriteLine("============================");
+
+                    Console.ResetColor();
                     Console.WriteLine("1. Accept Order");
                     Console.WriteLine("2. Exit");
                     Console.Write("Choose an option: ");
@@ -1587,6 +1670,11 @@ namespace TillersTillTheEnd
                             Console.WriteLine("Invalid option. Please enter 1 or 2.\n");
                             break;
                     }
+                    Console.ForegroundColor = ConsoleColor.DarkGray;
+                    Console.WriteLine("\nPress any key to continue...");
+                    Console.ResetColor();
+                    Console.ReadKey(true);
+
                 }
             }
             public void AcceptAvailableOrder()
@@ -1625,7 +1713,10 @@ namespace TillersTillTheEnd
             {
                 while (true)
                 {
+                    Console.Clear();
+                    Console.ForegroundColor = ConsoleColor.Yellow;
                     Console.WriteLine("===== YOUR ACCEPTED ORDERS =====");
+                    Console.ResetColor();
 
                     bool found = false;
 
@@ -1668,11 +1759,18 @@ namespace TillersTillTheEnd
                             Console.WriteLine("Invalid option. Please enter 1 or 2.\n");
                             break;
                     }
+                    Console.ForegroundColor = ConsoleColor.DarkGray;
+                    Console.WriteLine("\nPress any key to continue...");
+                    Console.ResetColor();
+                    Console.ReadKey(true);
+
                 }
             }
             public void ReleaseOrder()
             {
+                Console.ForegroundColor = ConsoleColor.Yellow;
                 Console.WriteLine("===== RELEASE ORDER =====");
+                Console.ResetColor();
 
                 bool found = false;
 
@@ -1729,7 +1827,10 @@ namespace TillersTillTheEnd
             {
                 while (true)
                 {
+                    Console.Clear();
+                    Console.ForegroundColor = ConsoleColor.Yellow;
                     Console.WriteLine("===== YOUR VEHICLES =====");
+                    Console.ResetColor();
 
                     if (vehicleList.Count == 0)
                     {
@@ -1743,7 +1844,11 @@ namespace TillersTillTheEnd
                         }
                     }
 
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+
                     Console.WriteLine("=========================");
+
+                    Console.ResetColor();
                     Console.WriteLine("1. Add Vehicle");
                     Console.WriteLine("2. Remove Vehicle");
                     Console.WriteLine("3. Update Vehicle");
@@ -1775,6 +1880,11 @@ namespace TillersTillTheEnd
                             Console.WriteLine("Invalid option. Please enter 1 to 4.\n");
                             break;
                     }
+                    Console.ForegroundColor = ConsoleColor.DarkGray;
+                    Console.WriteLine("\nPress any key to continue...");
+                    Console.ResetColor();
+                    Console.ReadKey(true);
+
                 }
             }
             public void AddVehicle()
@@ -1868,7 +1978,11 @@ namespace TillersTillTheEnd
                     return;
                 }
 
+                Console.ForegroundColor = ConsoleColor.Yellow;
+
                 Console.WriteLine("===== YOUR VEHICLES =====");
+
+                Console.ResetColor();
 
                 foreach (Vehicle vehicle in vehicleList)
                 {
@@ -1934,7 +2048,9 @@ namespace TillersTillTheEnd
 
                 while (true)
                 {
+                    Console.ForegroundColor = ConsoleColor.Yellow;
                     Console.WriteLine("===== YOUR VEHICLES =====");
+                    Console.ResetColor();
 
                     foreach (Vehicle vehicle in vehicleList)
                     {
@@ -1974,7 +2090,10 @@ namespace TillersTillTheEnd
             {
                 while (true)
                 {
+                    Console.Clear();
+                    Console.ForegroundColor = ConsoleColor.Yellow;
                     Console.WriteLine("===== COMPLETED ORDERS =====");
+                    Console.ResetColor();
 
                     bool found = false;
 
@@ -1995,7 +2114,11 @@ namespace TillersTillTheEnd
                         return;
                     }
 
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+
                     Console.WriteLine("============================");
+
+                    Console.ResetColor();
                     Console.WriteLine("1. Manage Transaction and Payment");
                     Console.WriteLine("2. Exit");
                     Console.Write("Choose an option: ");
@@ -2016,11 +2139,18 @@ namespace TillersTillTheEnd
                             Console.WriteLine("Invalid option. Please enter 1 or 2.\n");
                             break;
                     }
+                    Console.ForegroundColor = ConsoleColor.DarkGray;
+                    Console.WriteLine("\nPress any key to continue...");
+                    Console.ResetColor();
+                    Console.ReadKey(true);
+
                 }
             }
             public void ManageTransactionPayment()
             {
+                Console.ForegroundColor = ConsoleColor.Yellow;
                 Console.WriteLine("===== TRANSACTION MANAGEMENT =====");
+                Console.ResetColor();
 
                 List<Order> completedOrders = OrderManager.GetOrders()
                     .Where(order => order.GetLGUID() == userID &&
@@ -2083,7 +2213,9 @@ namespace TillersTillTheEnd
                 Console.WriteLine($"Payment Method: {selectedTransaction.GetPaymentMethod()}");
                 Console.WriteLine($"Payment Status: {selectedTransaction.GetPaymentStatus()}");
                 Console.WriteLine($"Transaction Date: {selectedTransaction.GetTransactionDate():dd/MM/yyyy hh:mm tt}");
+                Console.ForegroundColor = ConsoleColor.Yellow;
                 Console.WriteLine("===============================\n");
+                Console.ResetColor();
 
                 if (selectedTransaction.GetPaymentStatus() == "Paid")
                 {
@@ -2255,6 +2387,7 @@ namespace TillersTillTheEnd
             {
                 while (true)
                 {
+                    Console.Clear();
                     Console.WriteLine($"\nEditing Vehicle ID: {vehicleID}");
                     Console.WriteLine("1. Plate Number");
                     Console.WriteLine("2. Vehicle Model");
@@ -2347,6 +2480,11 @@ namespace TillersTillTheEnd
                             Console.WriteLine("Invalid option. Please enter 1 to 6.\n");
                             break;
                     }
+                    Console.ForegroundColor = ConsoleColor.DarkGray;
+                    Console.WriteLine("\nPress any key to continue...");
+                    Console.ResetColor();
+                    Console.ReadKey(true);
+
                 }
             }
             public void SetVehicleStatus(string status)
@@ -2429,13 +2567,22 @@ namespace TillersTillTheEnd
 
                 while (true)
                 {
-                    Console.WriteLine("===== DRIVER MANAGEMENT =====");
-                    Console.WriteLine("1. View Vehicle");
-                    Console.WriteLine("2. View Orders");
-                    Console.WriteLine("3. View Trip Details");
-                    Console.WriteLine("4. Exit");
-                    Console.WriteLine("=============================");
-                    Console.Write("Choose an option: ");
+                    Console.Clear();
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+                    Console.WriteLine("╔══════════════════════════════════════════════╗");
+                    Console.WriteLine("║                DRIVER MANAGEMENT             ║");
+                    Console.WriteLine("╠══════════════════════════════════════════════╣");
+                    Console.ResetColor();
+                    Console.ForegroundColor = ConsoleColor.Cyan;
+                    Console.WriteLine("║  [1]  View Vehicle                           ║");
+                    Console.WriteLine("║  [2]  View Orders                            ║");
+                    Console.WriteLine("║  [3]  View Trip Details                      ║");
+                    Console.WriteLine("║  [4]  Exit                                   ║");
+                    Console.ResetColor();
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+                    Console.WriteLine("╚══════════════════════════════════════════════╝");
+                    Console.ResetColor();
+                    Console.Write("  Enter your choice: ");
 
                     string choice = Console.ReadLine() ?? "";
                     Console.WriteLine();
@@ -2462,6 +2609,11 @@ namespace TillersTillTheEnd
                             Console.WriteLine("Invalid option. Please enter 1 to 4.\n");
                             break;
                     }
+                    Console.ForegroundColor = ConsoleColor.DarkGray;
+                    Console.WriteLine("\nPress any key to continue...");
+                    Console.ResetColor();
+                    Console.ReadKey(true);
+
                 }
             }
 
@@ -2470,7 +2622,12 @@ namespace TillersTillTheEnd
             {
                 while (true)
                 {
-                    Console.WriteLine("===== YOUR VEHICLE =====");
+                    Console.Clear();
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+                    Console.WriteLine("╔══════════════════════════════════════════════╗");
+                    Console.WriteLine("║                  YOUR VEHICLE                ║");
+                    Console.WriteLine("╠══════════════════════════════════════════════╣");
+                    Console.ResetColor();
 
                     if (assignedVehicle == null)
                     {
@@ -2481,11 +2638,18 @@ namespace TillersTillTheEnd
                         Console.WriteLine(assignedVehicle.GetSummary());
                     }
 
-                    Console.WriteLine("========================");
-                    Console.WriteLine("1. Select Vehicle");
-                    Console.WriteLine("2. Release Vehicle");
-                    Console.WriteLine("3. Exit");
-                    Console.Write("Choose an option: ");
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+                    Console.WriteLine("╠══════════════════════════════════════════════╣");
+                    Console.ResetColor();
+                    Console.ForegroundColor = ConsoleColor.Cyan;
+                    Console.WriteLine("║  [1]  Select Vehicle                         ║");
+                    Console.WriteLine("║  [2]  Release Vehicle                        ║");
+                    Console.WriteLine("║  [3]  Back                                   ║");
+                    Console.ResetColor();
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+                    Console.WriteLine("╚══════════════════════════════════════════════╝");
+                    Console.ResetColor();
+                    Console.Write("  Enter your choice: ");
 
                     string choice = Console.ReadLine() ?? "";
                     Console.WriteLine();
@@ -2508,6 +2672,11 @@ namespace TillersTillTheEnd
                             Console.WriteLine("Invalid option. Please enter 1 to 3.\n");
                             break;
                     }
+                    Console.ForegroundColor = ConsoleColor.DarkGray;
+                    Console.WriteLine("\nPress any key to continue...");
+                    Console.ResetColor();
+                    Console.ReadKey(true);
+
                 }
             }
             public void SelectVehicle(List<Vehicle> vehicleList)
@@ -2517,7 +2686,9 @@ namespace TillersTillTheEnd
                     Console.WriteLine("You already have a vehicle selected. Release it first.\n");
                     return;
                 }
+                Console.ForegroundColor = ConsoleColor.Yellow;
                 Console.WriteLine("===== AVAILABLE VEHICLES =====");
+                Console.ResetColor();
 
                 List<Vehicle> availableVehicles = new List<Vehicle>();
 
@@ -2591,7 +2762,10 @@ namespace TillersTillTheEnd
             {
                 while (true)
                 {
+                    Console.Clear();
+                    Console.ForegroundColor = ConsoleColor.Yellow;
                     Console.WriteLine("===== AVAILABLE ORDERS =====");
+                    Console.ResetColor();
 
                     List<Order> orders = OrderManager.GetOrders();
 
@@ -2613,7 +2787,11 @@ namespace TillersTillTheEnd
                         Console.WriteLine("There are currently no available orders.\n");
                     }
 
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+
                     Console.WriteLine("============================");
+
+                    Console.ResetColor();
                     Console.WriteLine("1. Accept Order");
                     Console.WriteLine("2. Exit");
 
@@ -2642,6 +2820,11 @@ namespace TillersTillTheEnd
                             Console.WriteLine("Invalid option.\n");
                             break;
                     }
+                    Console.ForegroundColor = ConsoleColor.DarkGray;
+                    Console.WriteLine("\nPress any key to continue...");
+                    Console.ResetColor();
+                    Console.ReadKey(true);
+
                 }
             }
             public void AcceptOrders()
@@ -2659,7 +2842,11 @@ namespace TillersTillTheEnd
                     return;
                 }
 
+                Console.ForegroundColor = ConsoleColor.Yellow;
+
                 Console.WriteLine("===== AVAILABLE ORDERS =====");
+
+                Console.ResetColor();
 
                 bool found = false;
 
@@ -2752,10 +2939,14 @@ namespace TillersTillTheEnd
                 }
 
                 Console.WriteLine("\nOrder successfully added to your trip!");
+                Console.ForegroundColor = ConsoleColor.Yellow;
                 Console.WriteLine("==============================");
+                Console.ResetColor();
                 Console.WriteLine(selectedOrder.GetSummary());
                 Console.WriteLine(currentTrip.GetSummary());
+                Console.ForegroundColor = ConsoleColor.Yellow;
                 Console.WriteLine("==============================\n");
+                Console.ResetColor();
             }
 
             //ViewTripDetails Menu
@@ -2763,7 +2954,10 @@ namespace TillersTillTheEnd
             {
                 while (true)
                 {
+                    Console.Clear();
+                    Console.ForegroundColor = ConsoleColor.Yellow;
                     Console.WriteLine("===== YOUR TRIPS =====");
+                    Console.ResetColor();
 
                     if (tripList.Count == 0)
                     {
@@ -2777,7 +2971,11 @@ namespace TillersTillTheEnd
                         Console.WriteLine("----------------------------");
                     }
 
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+
                     Console.WriteLine("======================");
+
+                    Console.ResetColor();
                     Console.Write("Enter Trip ID to view details (or B to go back): ");
 
                     string input = Console.ReadLine() ?? "";
@@ -2827,7 +3025,9 @@ namespace TillersTillTheEnd
 
                         if (selectedTrip != currentTrip)
                         {
+                            Console.ForegroundColor = ConsoleColor.Yellow;
                             Console.WriteLine("========================");
+                            Console.ResetColor();
                             Console.WriteLine("1. Back");
                             Console.Write("Choose an option: ");
 
@@ -2842,7 +3042,11 @@ namespace TillersTillTheEnd
                             continue;
                         }
 
+                        Console.ForegroundColor = ConsoleColor.Yellow;
+
                         Console.WriteLine("========================");
+
+                        Console.ResetColor();
                         Console.WriteLine("1. Remove Orders");
                         Console.WriteLine("2. Start Trip");
                         Console.WriteLine("3. End Trip");
@@ -2873,6 +3077,11 @@ namespace TillersTillTheEnd
                                 Console.WriteLine("Invalid option. Please enter 1 to 4.\n");
                                 break;
                         }
+                        Console.ForegroundColor = ConsoleColor.DarkGray;
+                        Console.WriteLine("\nPress any key to continue...");
+                        Console.ResetColor();
+                        Console.ReadKey(true);
+
                     }
                 }
             }
@@ -2893,7 +3102,11 @@ namespace TillersTillTheEnd
                     return;
                 }
 
+                Console.ForegroundColor = ConsoleColor.Yellow;
+
                 Console.WriteLine("===== YOUR TRIP ORDERS =====");
+
+                Console.ResetColor();
 
                 foreach (Order order in orders)
                 {
