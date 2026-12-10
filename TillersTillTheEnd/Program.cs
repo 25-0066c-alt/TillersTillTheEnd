@@ -10,9 +10,16 @@ namespace TillersTillTheEnd
 {
     internal class Program
     {
+        public static void Pause()
+        {
+            Console.WriteLine("\nPress any key to continue...");
+            Console.ReadKey();
+        }
         public abstract class User
         {
             private static readonly string UsersFilePath = "users.txt";
+            //[ADDED] same file that LGURepository reads. LGU accounts are saved here so the repository can load them
+            private static readonly string LGUsFilePath = "LGUs.txt";
             protected int userID;
             protected string name;
             protected string contactNumber;
@@ -21,9 +28,15 @@ namespace TillersTillTheEnd
             protected string role;
 
             //extra attributes so we know who logged in
-            private string loggedInUserId = "";
-            private string loggedInUserName = "";
-            private string loggedInUserRole = "";
+            //[MODIFIED] now static (they were private instance fields) because Login runs before any User object exists
+            private static string loggedInUserId = "";
+            private static string loggedInUserName = "";
+            private static string loggedInUserRole = "";
+
+            //[ADDED] keeps every Harvester that was created so a Harvester keeps their produce after logging out and in again
+            //(Drivers do not need this because DriverManager already keeps them, LGUs are kept by LGURepository)
+            private static List<Harvester> harvesterList = new List<Harvester>();
+
             protected User() { }
 
             public User(int userID, string name, string contactNumber, string email, string password, string role)
@@ -36,120 +49,276 @@ namespace TillersTillTheEnd
                 this.role = role;
             }
 
-            public void Login(string email, string password)
+            //[ADDED] getters so Main and the managers can tell which user they are working with
+            public int GetID()
+            {
+                return userID;
+            }
+            public string GetName()
+            {
+                return name;
+            }
+            public string GetRole()
+            {
+                return role;
+            }
+
+            //[MODIFIED] now static and returns the logged in user object (Harvester, LGU or Driver), or null if the user goes back
+            public static User Login()
             {
                 while (true)
                 {
+                    Console.Clear();
+                    Console.WriteLine("===== LOGIN =====");
+                    Console.WriteLine("Type B at any prompt to go back.\n");
+
                     Console.Write("Enter Email: ");
-                    email = Console.ReadLine() ?? "";
+                    string email = (Console.ReadLine() ?? "").Trim();
+
+                    if (email.ToUpper() == "B")
+                    {
+                        return null;
+                    }
 
                     Console.Write("Enter Password: ");
-                    password = Console.ReadLine() ?? "";
+                    string password = ReadPassword();
 
-                    foreach (string line in File.ReadAllLines(UsersFilePath))
+                    if (password.ToUpper() == "B")
                     {
-                        if (string.IsNullOrWhiteSpace(line))
-                        {
-                            continue;
-                        }
-
-                        string[] parts = line.Split('|');
-
-                        if (parts.Length < 6)
-                        {
-                            continue;
-                        }
-
-                        string savedUserId = parts[0];
-                        string savedRole = parts[1];
-                        string savedName = parts[2];
-                        string savedEmail = parts[4];
-                        string savedPassword = parts[5];
-
-                        if (savedEmail == email && savedPassword == password)
-                        {
-                            loggedInUserId = savedUserId;
-                            loggedInUserName = savedName;
-                            loggedInUserRole = savedRole;
-
-                            Console.WriteLine($"Login successful. Welcome!\n");
-                            return;
-                        }
+                        return null;
                     }
-                    Console.WriteLine("Invalid email or password. Please try again.\n");
+
+                    User foundUser = FindUser(email, password);
+
+                    if (foundUser != null)
+                    {
+                        loggedInUserId = foundUser.userID.ToString();
+                        loggedInUserName = foundUser.name;
+                        loggedInUserRole = foundUser.role;
+
+                        Console.WriteLine($"\nLogin successful. Welcome, {loggedInUserName}!");
+                        Pause();
+                        return foundUser;
+                    }
+
+                    Console.WriteLine("\nInvalid email or password. Please try again.");
+                    Pause();
                 }
             }
 
+            //[MODIFIED] the method body was only a placeholder before
             public void Logout()
             {
                 try
                 {
-                    // logout process
+                    Console.WriteLine($"\nLogging out {loggedInUserName} ({loggedInUserRole})...");
+
+                    loggedInUserId = "";
+                    loggedInUserName = "";
+                    loggedInUserRole = "";
+
+                    Console.WriteLine("You have been logged out successfully.");
                 }
                 catch (Exception e)
                 {
-                    Console.WriteLine("Logout failed, an error occured" + e.Message + "\n");
+                    Console.WriteLine("Logout failed, an error occurred: " + e.Message + "\n");
                 }
             }
 
-            public void Registration(string userID, string name, string contactNumber, string email, string password, string role)
+            //[MODIFIED] now static (no object exists before an account does) and takes no parameters because the old ones were overwritten anyway
+            public static void Registration()
             {
-                while (true)
+                Console.Clear();
+                Console.WriteLine("===== REGISTRATION =====");
+                Console.WriteLine("Type B at any prompt to cancel.\n");
+
+                string name = ReadRequiredText("Enter Name: ");
+                if (name == null)
                 {
-                    try
+                    RegistrationCancelled();
+                    return;
+                }
+
+                string contactNumber = ReadContactNumber();
+                if (contactNumber == null)
+                {
+                    RegistrationCancelled();
+                    return;
+                }
+
+                string email = ReadNewEmail();
+                if (email == null)
+                {
+                    RegistrationCancelled();
+                    return;
+                }
+
+                string password = ReadNewPassword();
+                if (password == null)
+                {
+                    RegistrationCancelled();
+                    return;
+                }
+
+                string role = "";
+                while (role == "")
+                {
+                    Console.WriteLine("\nEnter your role: ");
+                    Console.WriteLine("1. Harvester");
+                    Console.WriteLine("2. LGU");
+                    Console.WriteLine("3. Driver");
+                    Console.WriteLine("4. Cancel");
+                    Console.Write("Choose an option: ");
+
+                    string roleChoice = Console.ReadLine() ?? "";
+
+                    if (roleChoice == "1")
                     {
-                        Console.Write("Enter Name: ");
-                        name = Console.ReadLine();
+                        role = "Harvester";
+                    }
+                    else if (roleChoice == "2")
+                    {
+                        role = "LGU";
+                    }
+                    else if (roleChoice == "3")
+                    {
+                        role = "Driver";
+                    }
+                    else if (roleChoice == "4")
+                    {
+                        RegistrationCancelled();
+                        return;
+                    }
+                    else
+                    {
+                        Console.WriteLine("Invalid option. Please enter 1 to 4.");
+                    }
+                }
 
-                        Console.Write("Enter Contact Number: "); //I'll also try to add a limit to how much you can type
-                        contactNumber = Console.ReadLine();
+                //extra information that each role's constructor needs
+                //Harvester: info1 = produce location
+                //Driver:    info1 = driver license, info2 = ID of the LGU the driver works under
+                //LGU:       info1 = PSGC code, info2 = LGU location
+                string info1 = "";
+                string info2 = "";
 
-                        Console.WriteLine("Enter new Email: ");
-                        email = Console.ReadLine();
+                Console.WriteLine();
 
-                        Console.WriteLine("Enter new Password: "); //GONNA ADD WHERE YOU TYPE IT TURNS INTO AN ASTERISK
-                        password = Console.ReadLine();
+                if (role == "Harvester")
+                {
+                    info1 = ReadRequiredText("Enter Produce Location (farm name or address): ");
+                    if (info1 == null)
+                    {
+                        RegistrationCancelled();
+                        return;
+                    }
+                }
+                else if (role == "Driver")
+                {
+                    IReadOnlyList<LGU> lguList = LGURepository.GetLGUs();
 
-                        string roleInput = "";
-                        while (true)
+                    if (lguList.Count == 0)
+                    {
+                        Console.WriteLine("There are no LGUs yet. A Driver must work under an LGU.");
+                        Console.WriteLine("Please register an LGU first.");
+                        RegistrationCancelled();
+                        return;
+                    }
+
+                    info1 = ReadRequiredText("Enter Driver License Number: ");
+                    if (info1 == null)
+                    {
+                        RegistrationCancelled();
+                        return;
+                    }
+
+                    Console.WriteLine("\n===== AVAILABLE LGUs =====");
+
+                    foreach (LGU lgu in lguList)
+                    {
+                        Console.WriteLine($"ID: {lgu.GetUserID()} | {lgu.GetName()}");
+                    }
+
+                    Console.WriteLine("==========================");
+
+                    while (info2 == "")
+                    {
+                        Console.Write("Enter the ID of the LGU you work under: ");
+                        string lguInput = (Console.ReadLine() ?? "").Trim();
+
+                        if (lguInput.ToUpper() == "B")
                         {
-                            Console.WriteLine("Enter your role: ");
-                            Console.WriteLine("1. Harvester");
-                            Console.WriteLine("2. LGU");
-                            Console.WriteLine("3. Driver");
+                            RegistrationCancelled();
+                            return;
+                        }
 
-                            try
-                            {
-                                int roleChoice = Convert.ToInt32(Console.ReadLine());
+                        if (!int.TryParse(lguInput, out int selectedLguID))
+                        {
+                            Console.WriteLine("Invalid ID. Please enter a number from the list.\n");
+                            continue;
+                        }
 
-                                if (roleChoice == 1)
-                                {
-                                    roleInput = "Harvester";
-                                    break;
-                                }
-                                else if (roleChoice == 2)
-                                {
-                                    roleInput = "LGU";
-                                    break;
-                                }
-                                else if (roleChoice == 3)
-                                {
-                                    roleInput = "Driver";
-                                    break;
-                                }
-                                else
-                                {
-                                    Console.WriteLine("Please enter 1, 2, or 3.\n");
-                                }
-                            }
-                            catch (FormatException)
+                        bool lguExists = false;
+
+                        foreach (LGU lgu in lguList)
+                        {
+                            if (lgu.GetUserID() == selectedLguID)
                             {
-                                Console.WriteLine("Invalid input. Please enter a number.\n");
+                                lguExists = true;
                             }
                         }
 
-                        role = roleInput;
+                        if (!lguExists)
+                        {
+                            Console.WriteLine("That LGU ID is not in the list. Please try again.\n");
+                            continue;
+                        }
 
+                        info2 = selectedLguID.ToString();
+                    }
+                }
+                else
+                {
+                    info1 = ReadRequiredText("Enter PSGC Code: ");
+                    if (info1 == null)
+                    {
+                        RegistrationCancelled();
+                        return;
+                    }
+
+                    info2 = ReadRequiredText("Enter LGU Location (city or municipality): ");
+                    if (info2 == null)
+                    {
+                        RegistrationCancelled();
+                        return;
+                    }
+                }
+
+                try
+                {
+                    if (role == "LGU")
+                    {
+                        //LGU accounts are saved in LGUs.txt, the file LGURepository already loads
+                        int nextLguId = 1;
+
+                        foreach (LGU lgu in LGURepository.GetLGUs())
+                        {
+                            if (lgu.GetUserID() >= nextLguId)
+                            {
+                                nextLguId = lgu.GetUserID() + 1;
+                            }
+                        }
+
+                        string lineToSaveNewLGU = $"{nextLguId},{name},{contactNumber},{email},{password},{info1},{info2},{role}{Environment.NewLine}";
+                        File.AppendAllText(LGUsFilePath, lineToSaveNewLGU);
+
+                        //load the new LGU into LGURepository so it can be used right away
+                        ReloadLGUsKeepVehicles();
+
+                        Console.WriteLine($"\nRegistered '{name}' (ID: {nextLguId}) and saved.");
+                    }
+                    else
+                    {
                         int nextId = 1;
 
                         if (File.Exists(UsersFilePath))
@@ -169,18 +338,349 @@ namespace TillersTillTheEnd
                             }
                         }
 
-                        userID = nextId.ToString();
-                        string lineToSaveNewLogin = $"{userID}|{role}|{name}|{contactNumber}|{email}|{password}{Environment.NewLine}";
+                        string lineToSaveNewLogin = $"{nextId}|{role}|{name}|{contactNumber}|{email}|{password}|{info1}";
+
+                        if (role == "Driver")
+                        {
+                            lineToSaveNewLogin += "|" + info2;
+                        }
+
+                        lineToSaveNewLogin += Environment.NewLine;
                         File.AppendAllText(UsersFilePath, lineToSaveNewLogin);
 
-                        Console.WriteLine($"Registered '{name}' (ID: {userID}) and saved.\n");
-                        break;
+                        Console.WriteLine($"\nRegistered '{name}' (ID: {nextId}) and saved.");
                     }
-                    catch (Exception e)
+
+                    Console.WriteLine("You can now log in using your email and password.");
+                }
+                catch (Exception e)
+                {
+                    Console.WriteLine("Registration failed, an error occurred: " + e.Message);
+                }
+
+                Pause();
+            }
+
+            //[ADDED] everything below are helper methods used by Login and Registration
+
+            //checks users.txt (Harvester and Driver accounts) and LGURepository (LGU accounts)
+            private static User FindUser(string email, string password)
+            {
+                if (File.Exists(UsersFilePath))
+                {
+                    foreach (string line in File.ReadAllLines(UsersFilePath))
                     {
-                        Console.WriteLine("Registration failed, an error occurred: " + e.Message + "\n");
+                        if (string.IsNullOrWhiteSpace(line))
+                        {
+                            continue;
+                        }
+
+                        string[] parts = line.Split('|');
+
+                        if (parts.Length < 6)
+                        {
+                            continue;
+                        }
+
+                        string savedEmail = parts[4];
+                        string savedPassword = parts[5];
+
+                        if (savedEmail.ToLower() == email.ToLower() && savedPassword == password)
+                        {
+                            return CreateUserFromLine(parts);
+                        }
                     }
                 }
+
+                foreach (LGU lgu in LGURepository.GetLGUs())
+                {
+                    if (lgu.email.ToLower() == email.ToLower() && lgu.password == password)
+                    {
+                        return lgu;
+                    }
+                }
+
+                return null;
+            }
+
+            //turns one line of users.txt into a Harvester or Driver object
+            //line format: ID|Role|Name|Contact|Email|Password|Info1|Info2
+            private static User CreateUserFromLine(string[] parts)
+            {
+                if (!int.TryParse(parts[0], out int savedID))
+                {
+                    return null;
+                }
+
+                string savedRole = parts[1];
+
+                if (savedRole == "Harvester" && parts.Length >= 7)
+                {
+                    foreach (Harvester existingHarvester in harvesterList)
+                    {
+                        if (existingHarvester.GetID() == savedID)
+                        {
+                            return existingHarvester;
+                        }
+                    }
+
+                    Harvester newHarvester = new Harvester(
+                        savedID, parts[2], parts[3], parts[4], parts[5], parts[6], savedRole
+                    );
+
+                    harvesterList.Add(newHarvester);
+                    return newHarvester;
+                }
+
+                if (savedRole == "Driver" && parts.Length >= 8)
+                {
+                    if (!int.TryParse(parts[7], out int savedLguID))
+                    {
+                        return null;
+                    }
+
+                    foreach (Driver existingDriver in DriverManager.GetDrivers())
+                    {
+                        if (existingDriver.GetID() == savedID)
+                        {
+                            return existingDriver;
+                        }
+                    }
+
+                    //the Driver constructor adds the new Driver to DriverManager by itself
+                    return new Driver(
+                        savedID, parts[2], parts[3], parts[4], parts[5], parts[6], savedLguID, savedRole
+                    );
+                }
+
+                return null;
+            }
+
+            //LoadLGUs() creates brand new LGU objects, which would erase their vehicles, so the vehicles are copied over
+            private static void ReloadLGUsKeepVehicles()
+            {
+                List<LGU> oldLGUs = new List<LGU>(LGURepository.GetLGUs());
+
+                LGURepository.LoadLGUs();
+
+                foreach (LGU oldLGU in oldLGUs)
+                {
+                    foreach (LGU newLGU in LGURepository.GetLGUs())
+                    {
+                        if (newLGU.GetUserID() == oldLGU.GetUserID())
+                        {
+                            foreach (Vehicle vehicle in oldLGU.GetVehicleList())
+                            {
+                                newLGU.GetVehicleList().Add(vehicle);
+                            }
+                        }
+                    }
+                }
+            }
+
+            private static bool EmailExists(string email)
+            {
+                if (File.Exists(UsersFilePath))
+                {
+                    foreach (string line in File.ReadAllLines(UsersFilePath))
+                    {
+                        if (string.IsNullOrWhiteSpace(line))
+                        {
+                            continue;
+                        }
+
+                        string[] parts = line.Split('|');
+
+                        if (parts.Length >= 5 && parts[4].ToLower() == email.ToLower())
+                        {
+                            return true;
+                        }
+                    }
+                }
+
+                foreach (LGU lgu in LGURepository.GetLGUs())
+                {
+                    if (lgu.email.ToLower() == email.ToLower())
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            //the files use | and , to separate the fields, so they cannot be typed inside a field
+            private static bool HasInvalidCharacter(string text)
+            {
+                return text.Contains("|") || text.Contains(",");
+            }
+
+            //types * instead of the real characters
+            private static string ReadPassword()
+            {
+                string typed = "";
+
+                while (true)
+                {
+                    ConsoleKeyInfo key = Console.ReadKey(true);
+
+                    if (key.Key == ConsoleKey.Enter)
+                    {
+                        Console.WriteLine();
+                        return typed;
+                    }
+                    else if (key.Key == ConsoleKey.Backspace)
+                    {
+                        if (typed.Length > 0)
+                        {
+                            typed = typed.Substring(0, typed.Length - 1);
+                            Console.Write("\b \b");
+                        }
+                    }
+                    else if (!char.IsControl(key.KeyChar))
+                    {
+                        typed += key.KeyChar;
+                        Console.Write("*");
+                    }
+                }
+            }
+
+            //returns null when the user types B
+            private static string ReadRequiredText(string prompt)
+            {
+                while (true)
+                {
+                    Console.Write(prompt);
+                    string input = (Console.ReadLine() ?? "").Trim();
+
+                    if (input.ToUpper() == "B")
+                    {
+                        return null;
+                    }
+
+                    if (input == "")
+                    {
+                        Console.WriteLine("This field cannot be empty. Please try again.\n");
+                        continue;
+                    }
+
+                    if (HasInvalidCharacter(input))
+                    {
+                        Console.WriteLine("Commas (,) and pipes (|) are not allowed. Please try again.\n");
+                        continue;
+                    }
+
+                    return input;
+                }
+            }
+
+            private static string ReadContactNumber()
+            {
+                while (true)
+                {
+                    Console.Write("Enter Contact Number (11 digits, example 09123456789): ");
+                    string input = (Console.ReadLine() ?? "").Trim();
+
+                    if (input.ToUpper() == "B")
+                    {
+                        return null;
+                    }
+
+                    bool allDigits = true;
+
+                    foreach (char letter in input)
+                    {
+                        if (letter < '0' || letter > '9')
+                        {
+                            allDigits = false;
+                        }
+                    }
+
+                    if (input.Length != 11 || !allDigits)
+                    {
+                        Console.WriteLine("The contact number must be exactly 11 digits (numbers only).\n");
+                        continue;
+                    }
+
+                    return input;
+                }
+            }
+
+            private static string ReadNewEmail()
+            {
+                while (true)
+                {
+                    Console.Write("Enter new Email: ");
+                    string input = (Console.ReadLine() ?? "").Trim();
+
+                    if (input.ToUpper() == "B")
+                    {
+                        return null;
+                    }
+
+                    if (!input.Contains("@") || !input.Contains(".") || input.Contains(" "))
+                    {
+                        Console.WriteLine("Invalid email. Please use a format like name@email.com.\n");
+                        continue;
+                    }
+
+                    if (HasInvalidCharacter(input))
+                    {
+                        Console.WriteLine("Commas (,) and pipes (|) are not allowed. Please try again.\n");
+                        continue;
+                    }
+
+                    if (EmailExists(input))
+                    {
+                        Console.WriteLine("That email is already registered. Please use a different email.\n");
+                        continue;
+                    }
+
+                    return input;
+                }
+            }
+
+            private static string ReadNewPassword()
+            {
+                while (true)
+                {
+                    Console.Write("Enter new Password (at least 6 characters): ");
+                    string typedPassword = ReadPassword();
+
+                    if (typedPassword.ToUpper() == "B")
+                    {
+                        return null;
+                    }
+
+                    if (typedPassword.Length < 6)
+                    {
+                        Console.WriteLine("The password must have at least 6 characters.\n");
+                        continue;
+                    }
+
+                    if (HasInvalidCharacter(typedPassword))
+                    {
+                        Console.WriteLine("Commas (,) and pipes (|) are not allowed. Please try again.\n");
+                        continue;
+                    }
+
+                    Console.Write("Confirm Password: ");
+                    string confirmPassword = ReadPassword();
+
+                    if (confirmPassword != typedPassword)
+                    {
+                        Console.WriteLine("The passwords do not match. Please try again.\n");
+                        continue;
+                    }
+
+                    return typedPassword;
+                }
+            }
+
+            private static void RegistrationCancelled()
+            {
+                Console.WriteLine("\nRegistration cancelled. Nothing was saved.");
+                Pause();
             }
         }
 
@@ -199,8 +699,10 @@ namespace TillersTillTheEnd
 
             public void HarvesterMenu()
             {
+                Console.Clear();
                 while (true)
                 {
+                    Console.Clear();
                     Console.WriteLine("===== ORDER MANAGEMENT =====");
 
                     Console.WriteLine("1. View Produce");
@@ -208,7 +710,7 @@ namespace TillersTillTheEnd
                     Console.WriteLine("3. View Ongoing Orders");
                     Console.WriteLine("4. Cancel Order");
                     Console.WriteLine("5. View Completed Orders");
-                    Console.WriteLine("6. Exit");
+                    Console.WriteLine("6. Logout");
 
                     Console.WriteLine("============================");
                     Console.Write("Choose an option: ");
@@ -239,6 +741,7 @@ namespace TillersTillTheEnd
                             break;
 
                         case "6":
+                            Console.Clear();
                             Console.WriteLine("Exiting Order Management...");
                             return;
 
@@ -252,11 +755,14 @@ namespace TillersTillTheEnd
             //Order Related Stuff
             public void CreateOrder()
             {
+                Console.Clear();
+
                 Console.WriteLine("===== CREATE ORDER =====");
 
                 if (produceList.Count == 0)
                 {
                     Console.WriteLine("You have no produce listed.\n");
+                    Pause();
                     return;
                 }
 
@@ -276,6 +782,7 @@ namespace TillersTillTheEnd
                 if (!found)
                 {
                     Console.WriteLine("You have no available produce.\n");
+                    Pause();
                     return;
                 }
 
@@ -304,6 +811,7 @@ namespace TillersTillTheEnd
                 if (selectedProduce == null)
                 {
                     Console.WriteLine("Produce not found or unavailable.\n");
+                    Pause();
                     return;
                 }
 
@@ -356,6 +864,8 @@ namespace TillersTillTheEnd
             }
             public void ViewOngoingOrder()
             {
+                Console.Clear();
+
                 Console.WriteLine("===== YOUR ONGOING ORDERS =====");
 
                 bool found = false;
@@ -377,12 +887,15 @@ namespace TillersTillTheEnd
                 if (!found)
                 {
                     Console.WriteLine("You currently have no ongoing orders.\n");
+                    Pause();
                 }
 
                 Console.WriteLine("===============================\n");
             }
             public void CancelOrder()
             {
+                Console.Clear();
+
                 Console.WriteLine("===== CANCEL ORDER =====");
 
                 bool found = false;
@@ -400,6 +913,7 @@ namespace TillersTillTheEnd
                 if (!found)
                 {
                     Console.WriteLine("You have no ongoing orders to cancel.\n");
+                    Pause();
                     return;
                 }
 
@@ -427,6 +941,7 @@ namespace TillersTillTheEnd
                 if (selectedOrder == null)
                 {
                     Console.WriteLine("Order not found or cannot be cancelled.\n");
+                    Pause();
                     return;
                 }
 
@@ -455,6 +970,7 @@ namespace TillersTillTheEnd
             }
             public void ViewCompletedOrders()
             {
+                Console.Clear();
                 Console.WriteLine("===== YOUR COMPLETED ORDERS =====");
 
                 bool found = false;
@@ -473,6 +989,7 @@ namespace TillersTillTheEnd
                 if (!found)
                 {
                     Console.WriteLine("You currently have no completed orders.\n");
+                    Pause();
                 }
 
                 Console.WriteLine("=================================\n");
@@ -482,13 +999,16 @@ namespace TillersTillTheEnd
             //Produce Related Stuff
             public void ViewProduce()
             {
+                Console.Clear();
                 while (true)
                 {
+                    Console.Clear();
                     Console.WriteLine("===== YOUR PRODUCE =====");
 
                     if (produceList.Count == 0)
                     {
                         Console.WriteLine("You currently have no produce listed.\n");
+                        Pause();
                     }
                     else
                     {
@@ -528,6 +1048,7 @@ namespace TillersTillTheEnd
                             return;
 
                         case "5":
+                            Console.Clear();
                             Console.WriteLine("Exiting...");
                             return;
 
@@ -539,6 +1060,9 @@ namespace TillersTillTheEnd
             }
             public void AddProduce()
             {
+                Console.Clear();
+                Console.WriteLine("===== ADD PRODUCE SCREEN =====");
+
                 string produceName = "";
                 decimal price = 0;
                 double quantity = 0;
@@ -622,13 +1146,22 @@ namespace TillersTillTheEnd
                 produceList.Add(newProduce);
                 nextProduceID++;
 
-                Console.WriteLine("\nProduce successfully added!\n");
+                Console.Clear();
+                Console.WriteLine("===== ADD PRODUCE RESULT =====");
+                Console.WriteLine($"'{produceName}' has been added to your produce list successfully!\n");
+                Pause();
             }
             public void RemoveProduce()
             {
+                Console.Clear();
+                Console.WriteLine("===== REMOVE PRODUCE SCREEN =====");
+
                 if (produceList.Count == 0)
                 {
+                    Console.Clear();
+                    Console.WriteLine("===== REMOVE PRODUCE SCREEN =====");
                     Console.WriteLine("You currently have no produce listed.\n");
+                    Pause();
                     return;
                 }
 
@@ -649,7 +1182,10 @@ namespace TillersTillTheEnd
 
                 if (!int.TryParse(input, out int produceID))
                 {
+                    Console.Clear();
+                    Console.WriteLine("===== REMOVE PRODUCE SCREEN =====");
                     Console.WriteLine("Invalid ID.\n");
+                    Pause();
                     return;
                 }
 
@@ -670,27 +1206,44 @@ namespace TillersTillTheEnd
 
                     if (hasActiveOrders)
                     {
+                        Console.Clear();
+                        Console.WriteLine("===== REMOVE PRODUCE RESULT =====");
                         Console.WriteLine("Cannot remove produce because it has active orders.\n");
+                        Pause();
                         return;
                     }
                     produceList.Remove(produceToRemove);
+                    Console.Clear();
+                    Console.WriteLine("===== REMOVE PRODUCE RESULT =====");
                     Console.WriteLine("Produce successfully removed!\n");
+                    Pause();
                 }
                 else
                 {
+                    Console.Clear();
+                    Console.WriteLine("===== REMOVE PRODUCE SCREEN =====");
                     Console.WriteLine("Produce ID not found.\n");
+                    Pause();
                 }
             }
             public void UpdateProduce()
             {
+                Console.Clear();
+                Console.WriteLine("===== UPDATE PRODUCE SCREEN =====");
+
                 if (produceList.Count == 0)
                 {
+                    Console.Clear();
+                    Console.WriteLine("===== UPDATE PRODUCE SCREEN =====");
                     Console.WriteLine("You currently have no produce listed.\n");
+                    Pause();
                     return;
                 }
 
                 while (true)
                 {
+                    Console.Clear();
+                    Console.WriteLine("===== UPDATE PRODUCE SCREEN =====");
                     Console.WriteLine("===== YOUR PRODUCE =====");
 
                     foreach (Produce produce in produceList)
@@ -708,7 +1261,10 @@ namespace TillersTillTheEnd
 
                     if (!int.TryParse(input, out int produceID))
                     {
+                        Console.Clear();
+                        Console.WriteLine("===== UPDATE PRODUCE SCREEN =====");
                         Console.WriteLine("Invalid ID. Please enter a number.\n");
+                        Pause();
                         continue;
                     }
 
@@ -718,7 +1274,10 @@ namespace TillersTillTheEnd
 
                     if (selectedProduce == null)
                     {
+                        Console.Clear();
+                        Console.WriteLine("===== UPDATE PRODUCE SCREEN =====");
                         Console.WriteLine("Produce ID not found.\n");
+                        Pause();
                         continue;
                     }
 
@@ -805,9 +1364,13 @@ namespace TillersTillTheEnd
             }
             public void Update()
             {
+                Console.Clear();
+                Console.WriteLine("===== UPDATE PRODUCE DETAILS SCREEN =====");
                 while (true)
                 {
-                    Console.WriteLine($"\nEditing Produce ID: {produceID}");
+                    Console.Clear();
+                    Console.WriteLine("===== UPDATE PRODUCE DETAILS SCREEN =====");
+                    Console.WriteLine($"Editing Produce ID: {produceID}");
                     Console.WriteLine("1. Produce Name");
                     Console.WriteLine("2. Price per KG");
                     Console.WriteLine("3. Quantity (in KG)");
@@ -829,7 +1392,10 @@ namespace TillersTillTheEnd
 
                             if (string.IsNullOrWhiteSpace(newName))
                             {
+                                Console.Clear();
+                                Console.WriteLine("===== UPDATE PRODUCE DETAILS SCREEN =====");
                                 Console.WriteLine("Invalid name.\n");
+                                Pause();
                                 break;
                             }
 
@@ -847,7 +1413,10 @@ namespace TillersTillTheEnd
 
                             if (!decimal.TryParse(priceInput, out decimal newPrice) || newPrice <= 0)
                             {
+                                Console.Clear();
+                                Console.WriteLine("===== UPDATE PRODUCE DETAILS SCREEN =====");
                                 Console.WriteLine("Invalid price.\n");
+                                Pause();
                                 break;
                             }
 
@@ -865,7 +1434,10 @@ namespace TillersTillTheEnd
 
                             if (!double.TryParse(quantityInput, out double newQuantity) || newQuantity <= 0)
                             {
+                                Console.Clear();
+                                Console.WriteLine("===== UPDATE PRODUCE DETAILS SCREEN =====");
                                 Console.WriteLine("Invalid quantity.\n");
+                                Pause();
                                 break;
                             }
 
@@ -888,7 +1460,10 @@ namespace TillersTillTheEnd
                                 System.Globalization.DateTimeStyles.None,
                                 out DateTime newDate))
                             {
+                                Console.Clear();
+                                Console.WriteLine("===== UPDATE PRODUCE DETAILS SCREEN =====");
                                 Console.WriteLine("Invalid date format.\n");
+                                Pause();
                                 break;
                             }
 
@@ -915,7 +1490,10 @@ namespace TillersTillTheEnd
 
                             if (string.IsNullOrEmpty(newStatus))
                             {
+                                Console.Clear();
+                                Console.WriteLine("===== UPDATE PRODUCE DETAILS SCREEN =====");
                                 Console.WriteLine("Invalid status option.\n");
+                                Pause();
                                 break;
                             }
 
@@ -943,12 +1521,18 @@ namespace TillersTillTheEnd
 
                     if (confirm == "Y")
                     {
+                        Console.Clear();
+                        Console.WriteLine("===== UPDATE PRODUCE RESULT =====");
                         Console.WriteLine($"{fieldName} successfully updated!\n");
+                        Pause();
                         return true;
                     }
                     else if (confirm == "N")
                     {
+                        Console.Clear();
+                        Console.WriteLine("===== UPDATE PRODUCE RESULT =====");
                         Console.WriteLine("Update cancelled.\n");
+                        Pause();
                         return false;
                     }
                     else
@@ -985,8 +1569,10 @@ namespace TillersTillTheEnd
             }
             public void LGUMenu()
             {
+                Console.Clear();
                 while (true)
                 {
+                    Console.Clear();
                     Console.WriteLine("===== LGU MANAGEMENT =====");
 
                     Console.WriteLine("1. View Available Orders");
@@ -994,7 +1580,7 @@ namespace TillersTillTheEnd
                     Console.WriteLine("3. Release Order");
                     Console.WriteLine("4. View Vehicles");
                     Console.WriteLine("5. View Completed Orders");
-                    Console.WriteLine("6. Exit");
+                    Console.WriteLine("6. Logout");
 
                     Console.WriteLine("==========================");
                     Console.Write("Choose an option: ");
@@ -1025,11 +1611,12 @@ namespace TillersTillTheEnd
                             break;
 
                         case "6":
+                            Console.Clear();
                             Console.WriteLine("Exiting LGU Management...");
                             return;
 
                         default:
-                            Console.WriteLine("Invalid option. Please enter 1 to 7.\n");
+                            Console.WriteLine("Invalid option. Please enter 1 to 6.\n");
                             break;
                     }
                 }
@@ -1044,8 +1631,10 @@ namespace TillersTillTheEnd
             //order stuff
             public void ViewAvailableOrder()
             {
+                Console.Clear();
                 while (true)
                 {
+                    Console.Clear();
                     Console.WriteLine("===== AVAILABLE ORDERS =====");
 
                     bool found = false;
@@ -1063,6 +1652,7 @@ namespace TillersTillTheEnd
                     if (!found)
                     {
                         Console.WriteLine("There are currently no available orders.\n");
+                        Pause();
                         return;
                     }
 
@@ -1092,6 +1682,9 @@ namespace TillersTillTheEnd
             }
             public void AcceptAvailableOrder()
             {
+                Console.Clear();
+                Console.WriteLine("===== ACCEPT ORDER SCREEN =====");
+
                 Console.Write("Enter Order ID to accept: ");
 
                 if (!int.TryParse(Console.ReadLine(), out int selectedID))
@@ -1108,6 +1701,7 @@ namespace TillersTillTheEnd
                 if (selectedOrder == null)
                 {
                     Console.WriteLine("Order not found or is no longer available.\n");
+                    Pause();
                     return;
                 }
 
@@ -1124,8 +1718,10 @@ namespace TillersTillTheEnd
             }
             public void ViewAcceptedAvailableOrder()
             {
+                Console.Clear();
                 while (true)
                 {
+                    Console.Clear();
                     Console.WriteLine("===== YOUR ACCEPTED ORDERS =====");
 
                     bool found = false;
@@ -1146,6 +1742,7 @@ namespace TillersTillTheEnd
                     if (!found)
                     {
                         Console.WriteLine("You currently have no accepted orders.\n");
+                        Pause();
                         return;
                     }
 
@@ -1173,6 +1770,8 @@ namespace TillersTillTheEnd
             }
             public void ReleaseOrder()
             {
+                Console.Clear();
+
                 Console.WriteLine("===== RELEASE ORDER =====");
 
                 bool found = false;
@@ -1191,6 +1790,7 @@ namespace TillersTillTheEnd
                 if (!found)
                 {
                     Console.WriteLine("You have no orders available for release.\n");
+                    Pause();
                     return;
                 }
 
@@ -1228,13 +1828,16 @@ namespace TillersTillTheEnd
             //vehicle stuff for LGU
             public void ViewVehicles()
             {
+                Console.Clear();
                 while (true)
                 {
+                    Console.Clear();
                     Console.WriteLine("===== YOUR VEHICLES =====");
 
                     if (vehicleList.Count == 0)
                     {
                         Console.WriteLine("You currently have no vehicles registered.\n");
+                        Pause();
                     }
                     else
                     {
@@ -1269,6 +1872,7 @@ namespace TillersTillTheEnd
                             break;
 
                         case "4":
+                            Console.Clear();
                             Console.WriteLine("Exiting...");
                             return;
 
@@ -1280,6 +1884,9 @@ namespace TillersTillTheEnd
             }
             public void AddVehicle()
             {
+                Console.Clear();
+                Console.WriteLine("===== ADD VEHICLE SCREEN =====");
+
                 string plateNumber = "";
                 string model = "";
                 string vehicleType = "";
@@ -1363,9 +1970,12 @@ namespace TillersTillTheEnd
             }
             public void RemoveVehicle()
             {
+                Console.Clear();
+
                 if (vehicleList.Count == 0)
                 {
                     Console.WriteLine("You currently have no vehicles registered.\n");
+                    Pause();
                     return;
                 }
 
@@ -1397,6 +2007,7 @@ namespace TillersTillTheEnd
                 if (vehicleToRemove == null)
                 {
                     Console.WriteLine("Vehicle ID not found.\n");
+                    Pause();
                     return;
                 }
 
@@ -1427,14 +2038,18 @@ namespace TillersTillTheEnd
             }
             public void UpdateVehicle()
             {
+                Console.Clear();
+
                 if (vehicleList.Count == 0)
                 {
                     Console.WriteLine("You currently have no vehicles registered.\n");
+                    Pause();
                     return;
                 }
 
                 while (true)
                 {
+                    Console.Clear();
                     Console.WriteLine("===== YOUR VEHICLES =====");
 
                     foreach (Vehicle vehicle in vehicleList)
@@ -1463,6 +2078,7 @@ namespace TillersTillTheEnd
                     if (selectedVehicle == null)
                     {
                         Console.WriteLine("Vehicle ID not found.\n");
+                        Pause();
                         continue;
                     }
 
@@ -1473,8 +2089,11 @@ namespace TillersTillTheEnd
 
             public void ViewCompletedOrders()
             {
+                Console.Clear();
+
                 while (true)
                 {
+                    Console.Clear();
                     Console.WriteLine("===== COMPLETED ORDERS =====");
 
                     bool found = false;
@@ -1493,6 +2112,7 @@ namespace TillersTillTheEnd
                     if (!found)
                     {
                         Console.WriteLine("You currently have no completed orders.\n");
+                        Pause();
                         return;
                     }
 
@@ -1521,6 +2141,9 @@ namespace TillersTillTheEnd
             }
             public void ManageTransactionPayment()
             {
+                Console.Clear();
+                Console.WriteLine("===== TRANSACTION AND PAYMENT SCREEN =====");
+
                 Console.WriteLine("===== TRANSACTION MANAGEMENT =====");
 
                 List<Order> completedOrders = OrderManager.GetOrders()
@@ -1531,6 +2154,7 @@ namespace TillersTillTheEnd
                 if (completedOrders.Count == 0)
                 {
                     Console.WriteLine("You have no completed orders.\n");
+                    Pause();
                     return;
                 }
 
@@ -1561,6 +2185,7 @@ namespace TillersTillTheEnd
                 if (selectedOrder == null)
                 {
                     Console.WriteLine("Order not found in your completed orders.\n");
+                    Pause();
                     return;
                 }
 
@@ -1572,6 +2197,7 @@ namespace TillersTillTheEnd
                 if (selectedTransaction == null)
                 {
                     Console.WriteLine("No transaction found for this order.\n");
+                    Pause();
                     return;
                 }
 
@@ -1754,9 +2380,13 @@ namespace TillersTillTheEnd
             }
             public void Update()
             {
+                Console.Clear();
+                Console.WriteLine("===== UPDATE VEHICLE DETAILS SCREEN =====");
                 while (true)
                 {
-                    Console.WriteLine($"\nEditing Vehicle ID: {vehicleID}");
+                    Console.Clear();
+                    Console.WriteLine("===== UPDATE VEHICLE DETAILS SCREEN =====");
+                    Console.WriteLine($"Editing Vehicle ID: {vehicleID}");
                     Console.WriteLine("1. Plate Number");
                     Console.WriteLine("2. Vehicle Model");
                     Console.WriteLine("3. Vehicle Type");
@@ -1863,12 +2493,18 @@ namespace TillersTillTheEnd
 
                     if (confirm == "Y")
                     {
+                        Console.Clear();
+                        Console.WriteLine("===== UPDATE VEHICLE RESULT =====");
                         Console.WriteLine($"{fieldName} successfully updated!\n");
+                        Pause();
                         return true;
                     }
                     else if (confirm == "N")
                     {
+                        Console.Clear();
+                        Console.WriteLine("===== UPDATE VEHICLE RESULT =====");
                         Console.WriteLine("Update cancelled.\n");
+                        Pause();
                         return false;
                     }
                     else
@@ -1890,8 +2526,8 @@ namespace TillersTillTheEnd
             private List<Trip> tripList = new List<Trip>();
             private static int nextTrip = 1;
 
-            public Driver(int userID, string name, string contactNumber, string email, 
-                string password, string driverLicense,int lguID,string role) : base(userID, name, contactNumber, email, password, role)
+            public Driver(int userID, string name, string contactNumber, string email,
+                string password, string driverLicense, int lguID, string role) : base(userID, name, contactNumber, email, password, role)
             {
                 this.driverLicense = driverLicense;
                 this.lguID = lguID;
@@ -1907,6 +2543,9 @@ namespace TillersTillTheEnd
             }
             public void DriverMenu()
             {
+                Console.Clear();
+                Console.WriteLine("===== DRIVER MAIN MENU =====");
+
                 IReadOnlyList<LGU> lguList = LGURepository.GetLGUs();
 
                 LGU assignedLGU = null;
@@ -1923,6 +2562,7 @@ namespace TillersTillTheEnd
                 if (assignedLGU == null)
                 {
                     Console.WriteLine("Assigned LGU not found.\n");
+                    Pause();
                     return;
                 }
 
@@ -1930,11 +2570,12 @@ namespace TillersTillTheEnd
 
                 while (true)
                 {
+                    Console.Clear();
                     Console.WriteLine("===== DRIVER MANAGEMENT =====");
                     Console.WriteLine("1. View Vehicle");
                     Console.WriteLine("2. View Orders");
                     Console.WriteLine("3. View Trip Details");
-                    Console.WriteLine("4. Exit");
+                    Console.WriteLine("4. Logout");
                     Console.WriteLine("=============================");
                     Console.Write("Choose an option: ");
 
@@ -1956,6 +2597,7 @@ namespace TillersTillTheEnd
                             break;
 
                         case "4":
+                            Console.Clear();
                             Console.WriteLine("Exiting Driver Management...");
                             return;
 
@@ -1969,13 +2611,16 @@ namespace TillersTillTheEnd
             //VehicleMenu
             public void ViewVehicle(List<Vehicle> vehicleList)
             {
+                Console.Clear();
                 while (true)
                 {
+                    Console.Clear();
                     Console.WriteLine("===== YOUR VEHICLE =====");
 
                     if (assignedVehicle == null)
                     {
                         Console.WriteLine("You currently have no vehicle assigned.\n");
+                        Pause();
                     }
                     else
                     {
@@ -2002,6 +2647,7 @@ namespace TillersTillTheEnd
                             break;
 
                         case "3":
+                            Console.Clear();
                             Console.WriteLine("Exiting...");
                             return;
 
@@ -2013,6 +2659,7 @@ namespace TillersTillTheEnd
             }
             public void SelectVehicle(List<Vehicle> vehicleList)
             {
+                Console.Clear();
                 if (assignedVehicle != null)
                 {
                     Console.WriteLine("You already have a vehicle selected. Release it first.\n");
@@ -2034,6 +2681,7 @@ namespace TillersTillTheEnd
                 if (availableVehicles.Count == 0)
                 {
                     Console.WriteLine("No available vehicles.\n");
+                    Pause();
                     return;
                 }
 
@@ -2059,6 +2707,7 @@ namespace TillersTillTheEnd
                 if (selectedVehicle == null)
                 {
                     Console.WriteLine("Vehicle not found.\n");
+                    Pause();
                     return;
                 }
 
@@ -2069,9 +2718,13 @@ namespace TillersTillTheEnd
             }
             public void ReleaseVehicle()
             {
+                Console.Clear();
+                Console.WriteLine("===== RELEASE VEHICLE SCREEN =====");
+
                 if (assignedVehicle == null)
                 {
                     Console.WriteLine("You currently have no vehicle selected.\n");
+                    Pause();
                     return;
                 }
 
@@ -2090,8 +2743,10 @@ namespace TillersTillTheEnd
             //ViewOrderMenu
             public void ViewOrders()
             {
+                Console.Clear();
                 while (true)
                 {
+                    Console.Clear();
                     Console.WriteLine("===== AVAILABLE ORDERS =====");
 
                     List<Order> orders = OrderManager.GetOrders();
@@ -2112,6 +2767,7 @@ namespace TillersTillTheEnd
                     if (!found)
                     {
                         Console.WriteLine("There are currently no available orders.\n");
+                        Pause();
                     }
 
                     Console.WriteLine("============================");
@@ -2132,10 +2788,12 @@ namespace TillersTillTheEnd
                             else
                             {
                                 Console.WriteLine("There are no available orders to accept.\n");
+                                Pause();
                             }
                             break;
 
                         case "2":
+                            Console.Clear();
                             Console.WriteLine("Exiting...");
                             return;
 
@@ -2147,6 +2805,9 @@ namespace TillersTillTheEnd
             }
             public void AcceptOrders()
             {
+                Console.Clear();
+                Console.WriteLine("===== ACCEPT ORDERS SCREEN =====");
+
                 if (assignedVehicle == null)
                 {
                     Console.WriteLine("Please select a vehicle first.\n");
@@ -2178,6 +2839,7 @@ namespace TillersTillTheEnd
                 if (!found)
                 {
                     Console.WriteLine("There are no available orders to accept.\n");
+                    Pause();
                     return;
                 }
 
@@ -2262,13 +2924,16 @@ namespace TillersTillTheEnd
             //ViewTripDetails Menu
             public void ViewTripDetails()
             {
+                Console.Clear();
                 while (true)
                 {
+                    Console.Clear();
                     Console.WriteLine("===== YOUR TRIPS =====");
 
                     if (tripList.Count == 0)
                     {
                         Console.WriteLine("You currently have no trips.\n");
+                        Pause();
                         return;
                     }
 
@@ -2301,11 +2966,14 @@ namespace TillersTillTheEnd
                     if (selectedTrip == null)
                     {
                         Console.WriteLine("Trip not found.\n");
+                        Pause();
                         continue;
                     }
 
                     while (true)
                     {
+                        Console.Clear();
+                        Console.WriteLine("===== TRIP DETAILS SCREEN =====");
                         Console.WriteLine("\n===== TRIP DETAILS =====");
                         Console.WriteLine(selectedTrip.GetSummary());
 
@@ -2316,6 +2984,7 @@ namespace TillersTillTheEnd
                         if (orders.Count == 0)
                         {
                             Console.WriteLine("There are no orders in this trip.");
+                            Pause();
                         }
                         else
                         {
@@ -2379,10 +3048,14 @@ namespace TillersTillTheEnd
             }
             public void RemoveOrders()
             {
+                Console.Clear();
+                Console.WriteLine("===== REMOVE TRIP ORDERS SCREEN =====");
+
                 if (currentTrip == null ||
                     currentTrip.GetTripStatus() != "Preparing")
                 {
                     Console.WriteLine("You currently have no preparing trip.\n");
+                    Pause();
                     return;
                 }
 
@@ -2391,6 +3064,7 @@ namespace TillersTillTheEnd
                 if (orders.Count == 0)
                 {
                     Console.WriteLine("Your trip currently has no orders.\n");
+                    Pause();
                     return;
                 }
 
@@ -2424,20 +3098,26 @@ namespace TillersTillTheEnd
                 else
                 {
                     Console.WriteLine("Order not found or cannot be removed.\n");
+                    Pause();
                 }
             }
             public void StartTrip()
             {
+                Console.Clear();
+                Console.WriteLine("===== START TRIP SCREEN =====");
+
                 if (currentTrip == null ||
                     currentTrip.GetTripStatus() != "Preparing")
                 {
                     Console.WriteLine("You currently have no preparing trip.\n");
+                    Pause();
                     return;
                 }
 
                 if (currentTrip.GetOrders().Count == 0)
                 {
                     Console.WriteLine("Your trip has no orders to start.\n");
+                    Pause();
                     return;
                 }
 
@@ -2458,10 +3138,14 @@ namespace TillersTillTheEnd
             }
             public void EndTrip()
             {
+                Console.Clear();
+                Console.WriteLine("===== END TRIP SCREEN =====");
+
                 if (currentTrip == null ||
                     currentTrip.GetTripStatus() != "Ongoing")
                 {
                     Console.WriteLine("You currently have no ongoing trip.\n");
+                    Pause();
                     return;
                 }
 
@@ -2520,7 +3204,7 @@ namespace TillersTillTheEnd
             public int ordersCount { get; private set; } = 0;
             public string tripStatus { get; private set; }
 
-            public Trip(int tripID, int driverID, int vehicleID,double availableCapacity,DateTime departureDate, DateTime arrivalDate, int ordersCount, string tripStatus)
+            public Trip(int tripID, int driverID, int vehicleID, double availableCapacity, DateTime departureDate, DateTime arrivalDate, int ordersCount, string tripStatus)
             {
                 this.tripID = tripID;
                 this.driverID = driverID;
@@ -2535,7 +3219,7 @@ namespace TillersTillTheEnd
             //getters
             public string GetSummary()
             {
-                return $"Trip ID: {tripID}\n" + 
+                return $"Trip ID: {tripID}\n" +
                        $"Driver ID: {driverID}\n" +
                        $"Available Capacity: {availableCapacity} kg\n" +
                        $"Departure Date: {departureDate:d}\n" +
@@ -2662,8 +3346,8 @@ namespace TillersTillTheEnd
             private string destinationLocation;
 
             public Order(
-                int orderID, int harvesterID, int produceID, double quantityOrdered,decimal totalPrice, 
-                string orderStatus, DateTime orderDate, string originLocation,string destinationLocation)
+                int orderID, int harvesterID, int produceID, double quantityOrdered, decimal totalPrice,
+                string orderStatus, DateTime orderDate, string originLocation, string destinationLocation)
             {
                 this.orderID = orderID;
                 this.harvesterID = harvesterID;
@@ -2684,9 +3368,9 @@ namespace TillersTillTheEnd
             {
                 return orderStatus;
             }
-            public decimal GetTotalPrice() 
-            {  
-                return totalPrice; 
+            public decimal GetTotalPrice()
+            {
+                return totalPrice;
             }
             public void SetOrderStatus(string status)
             {
@@ -2820,7 +3504,7 @@ namespace TillersTillTheEnd
                 return true;
             }
         }
-        public class OrderManager 
+        public class OrderManager
         {
             private static List<Order> orderList = new List<Order>();
 
@@ -2992,12 +3676,11 @@ namespace TillersTillTheEnd
             if (lguList.Count == 0)
             {
                 Console.WriteLine("No LGUs found.");
+                Pause();
                 return;
             }
 
-            // Get the first registered LGU
             LGU lguTest = lguList[0];
-
 
             Harvester harvesterTest = new Harvester(
                 1,
@@ -3020,16 +3703,105 @@ namespace TillersTillTheEnd
                 "driver"
             );
 
-            Console.WriteLine("===== LGU TESTING =====");
-            Console.WriteLine("LGU: " + lguTest.GetUserID());
-            Console.WriteLine("=======================\n");
+            // Load the existing LGU data before users log in or register.
 
-            // test
-            harvesterTest.HarvesterMenu();
-            lguTest.LGUMenu();
-            driverTest.DriverMenu();
-            lguTest.LGUMenu();
+            while (true)
+            {
+                Console.Clear();
+                Console.WriteLine("===== TILLERS TILL THE END =====");
+                Console.WriteLine("1. Log In");
+                Console.WriteLine("2. Register");
+                Console.WriteLine("3. Exit");
+                Console.WriteLine("================================");
+                Console.Write("Choose an option: ");
 
+                string choice = Console.ReadLine() ?? "";
+                Console.WriteLine();
+
+                switch (choice)
+                {
+                    case "1":
+                        // Login returns the actual Harvester, LGU, or Driver object.
+                        User loggedInUser = User.Login();
+
+                        if (loggedInUser == null)
+                        {
+                            // The user chose to go back from the login screen.
+                            break;
+                        }
+
+                        Console.Clear();
+
+                        // Open the menu that matches the logged-in user's role.
+                        switch (loggedInUser.GetRole().ToLower())
+                        {
+                            case "harvester":
+                                Harvester harvesterUser = loggedInUser as Harvester;
+
+                                if (harvesterUser != null)
+                                {
+                                    harvesterUser.HarvesterMenu();
+                                }
+                                else
+                                {
+                                    Console.WriteLine("Unable to open the Harvester menu.");
+                                }
+                                break;
+
+                            case "lgu":
+                                LGU lguUser = loggedInUser as LGU;
+
+                                if (lguUser != null)
+                                {
+                                    lguUser.LGUMenu();
+                                }
+                                else
+                                {
+                                    Console.WriteLine("Unable to open the LGU menu.");
+                                }
+                                break;
+
+                            case "driver":
+                                Driver driverUser = loggedInUser as Driver;
+
+                                if (driverUser != null)
+                                {
+                                    driverUser.DriverMenu();
+                                }
+                                else
+                                {
+                                    Console.WriteLine("Unable to open the Driver menu.");
+                                }
+                                break;
+
+                            default:
+                                Console.WriteLine("Your account has an unrecognized role.");
+                                break;
+                        }
+
+                        // Each role menu returns here when the user chooses Exit.
+                        loggedInUser.Logout();
+                        Console.WriteLine("\nPress any key to return to the main menu...");
+                        Console.ReadKey();
+                        break;
+
+                    case "2":
+                        User.Registration();
+                        break;
+
+                    case "3":
+                        Console.Clear();
+                        Console.WriteLine("Thank you for using Tillers Till the End.");
+                        return;
+
+                    default:
+                        Console.WriteLine("Invalid option. Please enter 1, 2, or 3.");
+                        Console.WriteLine("Press any key to try again...");
+                        Console.ReadKey();
+                        break;
+                }
+            }
         }
     }
 }
+
