@@ -2269,6 +2269,27 @@ namespace TillersTillTheEnd
                     Console.WriteLine("Unable to set payment method.\n");
                     return;
                 }
+
+                Console.Write("\nConfirm that payment has been received? (Y/N): ");
+                string confirmation = (Console.ReadLine() ?? "").Trim().ToUpper();
+
+                if (confirmation == "Y")
+                {
+                    if (selectedTransaction.MarkAsPaid())
+                    {
+                        Console.WriteLine("\nPayment successfully marked as PAID!");
+                    }
+                    else
+                    {
+                        Console.WriteLine("\nUnable to update payment status.");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("\nPayment status remains UNPAID.");
+                }
+
+                Pause();
             }
 
         }
