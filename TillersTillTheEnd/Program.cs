@@ -840,14 +840,6 @@ namespace TillersTillTheEnd
 
                 decimal totalPrice = (decimal)quantityOrdered * selectedProduce.GetPricePerUnit();
 
-                Console.Write("Enter Destination Location: ");
-                string destinationLocation = Console.ReadLine() ?? "";
-
-                if (string.IsNullOrWhiteSpace(destinationLocation))
-                {
-                    Console.WriteLine("Destination cannot be empty.\n");
-                    return;
-                }
 
                 if (!selectedProduce.ReduceQuantity(quantityOrdered))
                 {
@@ -864,7 +856,7 @@ namespace TillersTillTheEnd
                     "Available",
                     DateTime.Now,
                     this.produceLocation,
-                    destinationLocation
+                    "Waiting"
                 );
 
                 OrderManager.AddOrder(newOrder);
@@ -1698,7 +1690,18 @@ namespace TillersTillTheEnd
                     return;
                 }
 
-                if (selectedOrder.AssignToLGU(userID))
+                LGU assignedLGU = LGURepository.GetLGUs().FirstOrDefault(
+                    lgu => lgu.GetUserID() == userID
+                );
+
+                if (assignedLGU == null ||
+                    string.IsNullOrWhiteSpace(assignedLGU.GetLGULocation()))
+                {
+                    Console.WriteLine("Unable to find the LGU's registered location.\n");
+                    return;
+                }
+
+                if (selectedOrder.AssignToLGU(userID, assignedLGU.GetLGULocation()))
                 {
                     Console.WriteLine("\nOrder successfully accepted!");
                     Console.WriteLine(selectedOrder.GetSummary());
@@ -3434,14 +3437,17 @@ namespace TillersTillTheEnd
             {
                 return lguID;
             }
-            public bool AssignToLGU(int selectedLGUID)
+            public bool AssignToLGU(int selectedLGUID, string selectedDestination)
             {
-                if (orderStatus != "Available" || lguID != null)
+                if (orderStatus != "Available" ||
+                    lguID != null ||
+                    string.IsNullOrWhiteSpace(selectedDestination))
                 {
                     return false;
                 }
 
                 lguID = selectedLGUID;
+                destinationLocation = selectedDestination;
                 orderStatus = "Processing";
 
                 return true;
@@ -3455,7 +3461,7 @@ namespace TillersTillTheEnd
                 }
 
                 lguID = null;
-
+                destinationLocation = "Waiting";
                 orderStatus = "Available";
 
                 return true;
