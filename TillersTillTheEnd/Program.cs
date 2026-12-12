@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace TillersTillTheEnd
+namespace Cornerstone
 {
     internal class Program
     {
@@ -66,38 +66,183 @@ namespace TillersTillTheEnd
                 return role;
             }
 
+            // ===================== AUTHENTICATION UI HELPERS (NEW) =====================
+
+            private const int BoxInner = 69; // characters between the two vertical borders
+
+            //left padding that centers a 71 character wide box in the console window
+            private static string UiPad
+            {
+                get { return new string(' ', Math.Max(0, (Console.WindowWidth - (BoxInner + 2)) / 2)); }
+            }
+
+            private static readonly string[] registrationArt =
+            {
+                ".----------------.",
+                "|  NEW ACCOUNT   |",
+                "|   __________   |",
+                "|  |  ______  |  |",
+                "|  | |      | |  |",
+                "|  | |______| |  |",
+                "|  |__________|  |",
+                "'----------------'"
+            };
+
+            //text centered inside the box (cut if too long so it never breaks the border)
+            private static string Center(string text)
+            {
+                if (text.Length > BoxInner)
+                {
+                    text = text.Substring(0, BoxInner);
+                }
+                int left = (BoxInner - text.Length) / 2;
+                return new string(' ', left) + text + new string(' ', BoxInner - left - text.Length);
+            }
+
+            //text left aligned inside the box with a 2 space indent
+            private static string LeftText(string text)
+            {
+                if (text.Length > BoxInner - 2)
+                {
+                    text = text.Substring(0, BoxInner - 2);
+                }
+                return ("  " + text).PadRight(BoxInner);
+            }
+
+            private static void BoxEdge(char left, char right, ConsoleColor color)
+            {
+                Console.ForegroundColor = color;
+                Console.WriteLine(UiPad + left + new string('═', BoxInner) + right);
+                Console.ResetColor();
+            }
+
+            //content must already be exactly BoxInner characters wide (use Center / LeftText)
+            private static void BoxRow(string content, ConsoleColor border, ConsoleColor text)
+            {
+                Console.Write(UiPad);
+                Console.ForegroundColor = border;
+                Console.Write("║");
+                Console.ForegroundColor = text;
+                Console.Write(content);
+                Console.ForegroundColor = border;
+                Console.WriteLine("║");
+                Console.ResetColor();
+            }
+
+            //cyan frame, yellow headings, ASCII art centered as one block
+            private static void ShowAuthHeader(string title, string[] art, string footer, string hint)
+            {
+                Console.Clear();
+
+                BoxEdge('╔', '╗', ConsoleColor.Cyan);
+                BoxRow(Center(title), ConsoleColor.Cyan, ConsoleColor.Yellow);
+                BoxEdge('╠', '╣', ConsoleColor.Cyan);
+                BoxRow(Center(""), ConsoleColor.Cyan, ConsoleColor.Cyan);
+
+                int artWidth = art.Max(line => line.Length);
+                int artLeft = (BoxInner - artWidth) / 2;
+                foreach (string line in art)
+                {
+                    string row = (new string(' ', artLeft) + line.PadRight(artWidth)).PadRight(BoxInner);
+                    BoxRow(row, ConsoleColor.Cyan, ConsoleColor.Cyan);
+                }
+
+                BoxRow(Center(""), ConsoleColor.Cyan, ConsoleColor.Cyan);
+                BoxRow(Center(footer), ConsoleColor.Cyan, ConsoleColor.Yellow);
+                BoxEdge('╚', '╝', ConsoleColor.Cyan);
+
+                if (hint != "")
+                {
+                    Console.ForegroundColor = ConsoleColor.DarkGray;
+                    Console.WriteLine(UiPad + hint);
+                    Console.ResetColor();
+                }
+                Console.WriteLine();
+            }
+
+            //one colored message box: red = error, green = success, yellow = notice
+            private static void AuthBox(ConsoleColor color, string title, params string[] lines)
+            {
+                BoxEdge('╔', '╗', color);
+                BoxRow(Center(title), color, color);
+                BoxEdge('╠', '╣', color);
+                foreach (string line in lines)
+                {
+                    BoxRow(Center(line), color, color);
+                }
+                BoxEdge('╚', '╝', color);
+            }
+
+            //---- inline field errors (Registration) ----
+            //A field owns "promptLines" rows for its prompt(s) plus 1 row right under them for its error.
+            //Errors replace each other on that one row, so the screen never grows or scrolls.
+
+            private static int BeginField(int promptLines)
+            {
+                for (int i = 0; i < promptLines + 1; i++)
+                {
+                    Console.WriteLine();
+                }
+                int row = Console.CursorTop - (promptLines + 1);
+                Console.SetCursorPosition(0, row);
+                return row;
+            }
+
+            private static void ClearRow(int row)
+            {
+                Console.SetCursorPosition(0, row);
+                Console.Write(new string(' ', Math.Max(0, Console.WindowWidth - 1)));
+                Console.SetCursorPosition(0, row);
+            }
+
+            private static void WritePrompt(int row, string prompt)
+            {
+                ClearRow(row);
+                Console.Write(UiPad + "  " + prompt);
+            }
+
+            private static void FieldError(int row, int promptLines, string message)
+            {
+                for (int i = 0; i < promptLines; i++)
+                {
+                    ClearRow(row + i);
+                }
+                ClearRow(row + promptLines);
+                Console.ForegroundColor = ConsoleColor.Red;
+                Console.Write(UiPad + "  [!] " + message);
+                Console.ResetColor();
+                Console.SetCursorPosition(0, row);
+            }
+
+            //removes the error row and leaves the cursor right below the field
+            private static void EndField(int row, int promptLines)
+            {
+                ClearRow(row + promptLines);
+                Console.SetCursorPosition(0, row + promptLines);
+            }
+
+            // ============================== LOGIN ==============================
+
             //[MODIFIED] now static and returns the logged in user object (Harvester, LGU or Driver), or null if the user goes back
             public static User Login()
             {
+                string[] loginArt =
+                {
+                    ".---------------------------.",
+                    "|       ___________         |",
+                    "|      |  _______  |        |",
+                    "|      | |       | |        |",
+                    "|      | |_______| |        |",
+                    "|      |___________|        |",
+                    "'---------------------------'"
+                };
+
                 while (true)
                 {
-                    Console.Clear();
-                    int uiWidth = 69;
-                    int leftPad = Math.Max(0, (Console.WindowWidth - uiWidth) / 2);
-                    string pad = new string(' ', leftPad);
+                    //the screen is cleared on every attempt, so an old error never stays visible
+                    ShowAuthHeader("[ USER AUTHENTICATION ]", loginArt, "ENTER YOUR ACCOUNT DETAILS", "Enter 0 at any prompt to go back.");
 
-                    Console.ForegroundColor = ConsoleColor.Cyan;
-                    Console.WriteLine(pad + @"╔═════════════════════════════════════════════════════════════════════╗");
-                    Console.WriteLine(pad + @"║                       [ USER AUTHENTICATION ]                        ║");
-                    Console.WriteLine(pad + @"╠═════════════════════════════════════════════════════════════════════╣");
-                    Console.WriteLine(pad + @"║                                                                     ║");
-                    Console.WriteLine(pad + @"║                 .---------------------------.                       ║");
-                    Console.WriteLine(pad + @"║                 |       ___________         |                       ║");
-                    Console.WriteLine(pad + @"║                 |      |  _______  |        |                       ║");
-                    Console.WriteLine(pad + @"║                 |      | |       | |        |                       ║");
-                    Console.WriteLine(pad + @"║                 |      | |_______| |        |                       ║");
-                    Console.WriteLine(pad + @"║                 |      |___________|        |                       ║");
-                    Console.WriteLine(pad + @"║                 '---------------------------'                       ║");
-                    Console.WriteLine(pad + @"║                                                                     ║");
-                    Console.WriteLine(pad + @"║                    ENTER YOUR ACCOUNT DETAILS                      ║");
-                    Console.WriteLine(pad + @"╚═════════════════════════════════════════════════════════════════════╝");
-                    Console.ResetColor();
-                    Console.ForegroundColor = ConsoleColor.DarkGray;
-                    Console.WriteLine(pad + "Enter 0 at any prompt to go back.");
-                    Console.ResetColor();
-                    Console.WriteLine();
-
-                    Console.Write("Enter Email: ");
+                    Console.Write(UiPad + "  Enter Email: ");
                     string email = (Console.ReadLine() ?? "").Trim();
 
                     if (email.ToUpper() == "0")
@@ -105,7 +250,7 @@ namespace TillersTillTheEnd
                         return null;
                     }
 
-                    Console.Write("Enter Password: ");
+                    Console.Write(UiPad + "  Enter Password: ");
                     string password = ReadPassword();
 
                     if (password.ToUpper() == "0")
@@ -115,84 +260,68 @@ namespace TillersTillTheEnd
 
                     User foundUser = FindUser(email, password);
 
+                    Console.WriteLine();
+
                     if (foundUser != null)
                     {
                         loggedInUserId = foundUser.userID.ToString();
                         loggedInUserName = foundUser.name;
                         loggedInUserRole = foundUser.role;
 
-                        Console.ForegroundColor = ConsoleColor.Green;
-                        Console.WriteLine("\n╔══════════════════════════════════════════════════════════════╗");
-                        Console.WriteLine("║                    [ ACCESS GRANTED ]                         ║");
-                        Console.WriteLine("╚══════════════════════════════════════════════════════════════╝");
-                        Console.ResetColor();
-                        Console.WriteLine($"Welcome, {loggedInUserName}!");
+                        AuthBox(ConsoleColor.Green, "[ ACCESS GRANTED ]", $"Welcome, {loggedInUserName}!");
                         Pause();
                         return foundUser;
                     }
 
-                    Console.ForegroundColor = ConsoleColor.Red;
-                    Console.WriteLine("\n╔══════════════════════════════════════════════════════════════╗");
-                    Console.WriteLine("║                     [ ACCESS DENIED ]                         ║");
-                    Console.WriteLine("╚══════════════════════════════════════════════════════════════╝");
-                    Console.ResetColor();
-                    Console.WriteLine("Invalid email or password. Please try again.");
+                    AuthBox(ConsoleColor.Red, "[ ACCESS DENIED ]", "Invalid email or password.", "Please try again.");
                     Pause();
                 }
             }
+
+            // ============================== LOGOUT ==============================
 
             //[MODIFIED] the method body was only a placeholder before
             public void Logout()
             {
                 try
                 {
-                    Console.WriteLine($"\nLogging out {loggedInUserName} ({loggedInUserRole})...");
+                    string[] logoutArt =
+                    {
+                        ".--------------------.",
+                        "|   SESSION CLOSED   |",
+                        "|   ______________   |",
+                        "|  |__ GOODBYE! __|  |",
+                        "'--------------------'"
+                    };
+
+                    string goodbyeName = loggedInUserName;
+                    string goodbyeRole = loggedInUserRole;
 
                     loggedInUserId = "";
                     loggedInUserName = "";
                     loggedInUserRole = "";
 
-                    Console.ForegroundColor = ConsoleColor.Green;
-                    Console.WriteLine("╔══════════════════════════════════════════════════════════════╗");
-                    Console.WriteLine("║                    LOGOUT SUCCESSFUL                          ║");
-                    Console.WriteLine("╚══════════════════════════════════════════════════════════════╝");
-                    Console.ResetColor();
+                    ShowAuthHeader("[ LOGOUT ]", logoutArt, "ENDING YOUR SESSION", "");
+
+                    AuthBox(ConsoleColor.Green, "[ LOGOUT SUCCESSFUL ]",
+                        $"Goodbye, {goodbyeName}!",
+                        $"Logged out as {goodbyeRole}.",
+                        "Your session has been closed safely.");
                 }
                 catch (Exception e)
                 {
-                    Console.WriteLine("Logout failed, an error occurred: " + e.Message + "\n");
+                    Console.WriteLine();
+                    AuthBox(ConsoleColor.Red, "[ LOGOUT FAILED ]", "An error occurred:", e.Message);
                 }
             }
+
+            // ============================ REGISTRATION ============================
 
             //[MODIFIED] now static (no object exists before an account does) and takes no parameters because the old ones were overwritten anyway
             public static void Registration()
             {
-                Console.Clear();
-                int uiWidth = 69;
-                int leftPad = Math.Max(0, (Console.WindowWidth - uiWidth) / 2);
-                string pad = new string(' ', leftPad);
-
-                Console.ForegroundColor = ConsoleColor.Cyan;
-                Console.WriteLine(pad + @"╔═════════════════════════════════════════════════════════════════════╗");
-                Console.WriteLine(pad + @"║                     [ NEW USER REGISTRATION ]                       ║");
-                Console.WriteLine(pad + @"╠═════════════════════════════════════════════════════════════════════╣");
-                Console.WriteLine(pad + @"║                                                                     ║");
-                Console.WriteLine(pad + @"║                         .----------------.                          ║");
-                Console.WriteLine(pad + @"║                         |  NEW ACCOUNT   |                          ║");
-                Console.WriteLine(pad + @"║                         |   __________   |                          ║");
-                Console.WriteLine(pad + @"║                         |  |  ______  |  |                          ║");
-                Console.WriteLine(pad + @"║                         |  | |      | |  |                          ║");
-                Console.WriteLine(pad + @"║                         |  | |______| |  |                          ║");
-                Console.WriteLine(pad + @"║                         |  |__________|  |                          ║");
-                Console.WriteLine(pad + @"║                         '----------------'                          ║");
-                Console.WriteLine(pad + @"║                                                                     ║");
-                Console.WriteLine(pad + @"║                    COMPLETE THE DETAILS BELOW                       ║");
-                Console.WriteLine(pad + @"╚═════════════════════════════════════════════════════════════════════╝");
-                Console.ResetColor();
-                Console.ForegroundColor = ConsoleColor.DarkGray;
-                Console.WriteLine(pad + "Enter 0 at any prompt to cancel.");
-                Console.ResetColor();
-                Console.WriteLine();
+                //screen 1: personal details
+                ShowAuthHeader("[ NEW USER REGISTRATION ]", registrationArt, "COMPLETE THE DETAILS BELOW", "Enter 0 at any prompt to cancel.");
 
                 string name = ReadRequiredText("Enter Name: ");
                 if (name == null)
@@ -222,26 +351,36 @@ namespace TillersTillTheEnd
                     return;
                 }
 
+                //screen 2: role selection (same header style, redrawn on a wrong choice so errors never pile up)
+                string[] roleOptions = { "[1]  Harvester", "[2]  LGU", "[3]  Driver", "[0]  Cancel" };
                 string role = "";
+                string roleError = "";
+
                 while (role == "")
                 {
-                    Console.ForegroundColor = ConsoleColor.Yellow;
-                    Console.WriteLine("\n╔══════════════════════════════════════════════════════════════╗");
-                    Console.WriteLine("║                       SELECT YOUR ROLE                        ║");
-                    Console.WriteLine("╠══════════════════════════════════════════════════════════════╣");
-                    Console.ResetColor();
-                    Console.ForegroundColor = ConsoleColor.Cyan;
-                    Console.WriteLine("║  [1]  Harvester                                               ║");
-                    Console.WriteLine("║  [2]  LGU                                                     ║");
-                    Console.WriteLine("║  [3]  Driver                                                  ║");
-                    Console.WriteLine("║  [0]  Cancel                                                  ║");
-                    Console.ResetColor();
-                    Console.ForegroundColor = ConsoleColor.Yellow;
-                    Console.WriteLine("╚══════════════════════════════════════════════════════════════╝");
-                    Console.ResetColor();
-                    Console.Write("Choose an option: ");
+                    ShowAuthHeader("[ SELECT YOUR ROLE ]", registrationArt, "CHOOSE HOW YOU WILL USE THE SYSTEM", "Enter 0 to cancel the registration.");
 
-                    string roleChoice = Console.ReadLine() ?? "";
+                    BoxEdge('╔', '╗', ConsoleColor.Cyan);
+                    foreach (string option in roleOptions)
+                    {
+                        BoxRow(LeftText(option), ConsoleColor.Cyan, ConsoleColor.Cyan);
+                    }
+                    BoxEdge('╚', '╝', ConsoleColor.Cyan);
+
+                    if (roleError != "")
+                    {
+                        Console.ForegroundColor = ConsoleColor.Red;
+                        Console.WriteLine(UiPad + "  [!] " + roleError);
+                        Console.ResetColor();
+                    }
+                    else
+                    {
+                        Console.WriteLine();
+                    }
+
+                    Console.Write(UiPad + "  Choose an option: ");
+
+                    string roleChoice = (Console.ReadLine() ?? "").Trim();
 
                     if (roleChoice == "1")
                     {
@@ -262,22 +401,22 @@ namespace TillersTillTheEnd
                     }
                     else
                     {
-                        Console.WriteLine("Invalid option. Please enter 1 to 3, or 0 to cancel.");
+                        roleError = "Invalid option. Please enter 1 to 3, or 0 to cancel.";
                     }
                 }
 
-                //extra information that each role's constructor needs
+                //screen 3: extra information that each role's constructor needs
                 //Harvester: info1 = produce location
                 //Driver:    info1 = driver license, info2 = ID of the LGU the driver works under
                 //LGU:       info1 = PSGC code, info2 = LGU location
                 string info1 = "";
                 string info2 = "";
 
-                Console.WriteLine();
+                ShowAuthHeader("[ ADDITIONAL INFORMATION ]", registrationArt, role.ToUpper() + " DETAILS", "Enter 0 at any prompt to cancel.");
 
                 if (role == "Harvester")
                 {
-                    info1 = ReadRequiredText("Enter Produce Location (farm name or address): ");
+                    info1 = ReadRequiredText("Enter Produce Location (business name or address): ");
                     if (info1 == null)
                     {
                         RegistrationCancelled();
@@ -290,9 +429,10 @@ namespace TillersTillTheEnd
 
                     if (lguList.Count == 0)
                     {
-                        Console.WriteLine("There are no LGUs yet. A Driver must work under an LGU.");
-                        Console.WriteLine("Please register an LGU first.");
-                        RegistrationCancelled();
+                        RegistrationCancelled(
+                            "There are no LGUs yet. A Driver must work under an LGU.",
+                            "Please register an LGU first.",
+                            "Nothing was saved.");
                         return;
                     }
 
@@ -303,29 +443,33 @@ namespace TillersTillTheEnd
                         return;
                     }
 
-                    Console.WriteLine("\n===== AVAILABLE LGUs =====");
-
+                    BoxEdge('╔', '╗', ConsoleColor.Cyan);
+                    BoxRow(Center("AVAILABLE LGUs"), ConsoleColor.Cyan, ConsoleColor.Yellow);
+                    BoxEdge('╠', '╣', ConsoleColor.Cyan);
                     foreach (LGU lgu in lguList)
                     {
-                        Console.WriteLine($"ID: {lgu.GetUserID()} | {lgu.GetName()}");
+                        BoxRow(LeftText($"ID: {lgu.GetUserID()} | {lgu.GetName()}"), ConsoleColor.Cyan, ConsoleColor.Cyan);
                     }
+                    BoxEdge('╚', '╝', ConsoleColor.Cyan);
+                    Console.WriteLine();
 
-                    Console.WriteLine("==========================");
+                    int idRow = BeginField(1);
 
                     while (info2 == "")
                     {
-                        Console.Write("Enter the ID of the LGU you work under: ");
+                        WritePrompt(idRow, "Enter the ID of the LGU you work under: ");
                         string lguInput = (Console.ReadLine() ?? "").Trim();
 
                         if (lguInput.ToUpper() == "0")
                         {
+                            EndField(idRow, 1);
                             RegistrationCancelled();
                             return;
                         }
 
                         if (!int.TryParse(lguInput, out int selectedLguID))
                         {
-                            Console.WriteLine("Invalid ID. Please enter a number from the list.\n");
+                            FieldError(idRow, 1, "Invalid ID. Please enter a number from the list.");
                             continue;
                         }
 
@@ -341,12 +485,14 @@ namespace TillersTillTheEnd
 
                         if (!lguExists)
                         {
-                            Console.WriteLine("That LGU ID is not in the list. Please try again.\n");
+                            FieldError(idRow, 1, "That LGU ID is not in the list. Please try again.");
                             continue;
                         }
 
                         info2 = selectedLguID.ToString();
                     }
+
+                    EndField(idRow, 1);
                 }
                 else
                 {
@@ -367,6 +513,8 @@ namespace TillersTillTheEnd
 
                 try
                 {
+                    string savedMessage;
+
                     if (role == "LGU")
                     {
                         //LGU accounts are saved in LGUs.txt, the file LGURepository already loads
@@ -386,7 +534,7 @@ namespace TillersTillTheEnd
                         //load the new LGU into LGURepository so it can be used right away
                         ReloadLGUsKeepVehicles();
 
-                        Console.WriteLine($"\nRegistered '{name}' (ID: {nextLguId}) and saved.");
+                        savedMessage = $"Registered '{name}' (ID: {nextLguId}) and saved.";
                     }
                     else
                     {
@@ -419,14 +567,20 @@ namespace TillersTillTheEnd
                         lineToSaveNewLogin += Environment.NewLine;
                         File.AppendAllText(UsersFilePath, lineToSaveNewLogin);
 
-                        Console.WriteLine($"\nRegistered '{name}' (ID: {nextId}) and saved.");
+                        savedMessage = $"Registered '{name}' (ID: {nextId}) and saved.";
                     }
 
-                    Console.WriteLine("You can now log in using your email and password.");
+                    Console.Clear();
+                    AuthBox(ConsoleColor.Green, "[ REGISTRATION SUCCESSFUL ]",
+                        savedMessage,
+                        "You can now log in using your email and password.");
                 }
                 catch (Exception e)
                 {
-                    Console.WriteLine("Registration failed, an error occurred: " + e.Message);
+                    Console.Clear();
+                    AuthBox(ConsoleColor.Red, "[ REGISTRATION FAILED ]",
+                        "An error occurred:",
+                        e.Message);
                 }
 
                 Pause();
@@ -616,44 +770,54 @@ namespace TillersTillTheEnd
                 }
             }
 
-            //returns null when the user types B
+            // ===================== REGISTRATION INPUT HELPERS =====================
+            //validation rules are the same as before, only the way errors are shown changed
+
+            //returns null when the user types 0
             private static string ReadRequiredText(string prompt)
             {
+                int row = BeginField(1);
+
                 while (true)
                 {
-                    Console.Write(prompt);
+                    WritePrompt(row, prompt);
                     string input = (Console.ReadLine() ?? "").Trim();
 
                     if (input.ToUpper() == "0")
                     {
+                        EndField(row, 1);
                         return null;
                     }
 
                     if (input == "")
                     {
-                        Console.WriteLine("This field cannot be empty. Please try again.\n");
+                        FieldError(row, 1, "This field cannot be empty. Please try again.");
                         continue;
                     }
 
                     if (HasInvalidCharacter(input))
                     {
-                        Console.WriteLine("Commas (,) and pipes (|) are not allowed. Please try again.\n");
+                        FieldError(row, 1, "Commas (,) and pipes (|) are not allowed. Please try again.");
                         continue;
                     }
 
+                    EndField(row, 1);
                     return input;
                 }
             }
 
             private static string ReadContactNumber()
             {
+                int row = BeginField(1);
+
                 while (true)
                 {
-                    Console.Write("Enter Contact Number (11 digits, example 09123456789): ");
+                    WritePrompt(row, "Enter Contact Number (11 digits, example 09123456789): ");
                     string input = (Console.ReadLine() ?? "").Trim();
 
                     if (input.ToUpper() == "0")
                     {
+                        EndField(row, 1);
                         return null;
                     }
 
@@ -669,88 +833,111 @@ namespace TillersTillTheEnd
 
                     if (input.Length != 11 || !allDigits)
                     {
-                        Console.WriteLine("The contact number must be exactly 11 digits (numbers only).\n");
+                        FieldError(row, 1, "The contact number must be exactly 11 digits (numbers only).");
                         continue;
                     }
 
+                    EndField(row, 1);
                     return input;
                 }
             }
 
             private static string ReadNewEmail()
             {
+                int row = BeginField(1);
+
                 while (true)
                 {
-                    Console.Write("Enter new Email: ");
+                    WritePrompt(row, "Enter new Email: ");
                     string input = (Console.ReadLine() ?? "").Trim();
 
                     if (input.ToUpper() == "0")
                     {
+                        EndField(row, 1);
                         return null;
                     }
 
                     if (!input.Contains("@") || !input.Contains(".") || input.Contains(" "))
                     {
-                        Console.WriteLine("Invalid email. Please use a format like name@email.com.\n");
+                        FieldError(row, 1, "Invalid email. Please use a format like name@email.com.");
                         continue;
                     }
 
                     if (HasInvalidCharacter(input))
                     {
-                        Console.WriteLine("Commas (,) and pipes (|) are not allowed. Please try again.\n");
+                        FieldError(row, 1, "Commas (,) and pipes (|) are not allowed. Please try again.");
                         continue;
                     }
 
                     if (EmailExists(input))
                     {
-                        Console.WriteLine("That email is already registered. Please use a different email.\n");
+                        FieldError(row, 1, "That email is already registered. Please use a different email.");
                         continue;
                     }
 
+                    EndField(row, 1);
                     return input;
                 }
             }
 
             private static string ReadNewPassword()
             {
+                //two prompt rows (password + confirm) and one error row
+                int row = BeginField(2);
+
                 while (true)
                 {
-                    Console.Write("Enter new Password (at least 6 characters): ");
+                    WritePrompt(row, "Enter new Password (at least 6 characters): ");
                     string typedPassword = ReadPassword();
 
                     if (typedPassword.ToUpper() == "0")
                     {
+                        EndField(row, 2);
                         return null;
                     }
 
                     if (typedPassword.Length < 6)
                     {
-                        Console.WriteLine("The password must have at least 6 characters.\n");
+                        FieldError(row, 2, "The password must have at least 6 characters.");
                         continue;
                     }
 
                     if (HasInvalidCharacter(typedPassword))
                     {
-                        Console.WriteLine("Commas (,) and pipes (|) are not allowed. Please try again.\n");
+                        FieldError(row, 2, "Commas (,) and pipes (|) are not allowed. Please try again.");
                         continue;
                     }
 
-                    Console.Write("Confirm Password: ");
+                    WritePrompt(row + 1, "Confirm Password (enter 0 to cancel): ");
                     string confirmPassword = ReadPassword();
+
+                    if (confirmPassword == "0")
+                    {
+                        EndField(row, 2);
+                        return null;
+                    }
 
                     if (confirmPassword != typedPassword)
                     {
-                        Console.WriteLine("The passwords do not match. Please try again.\n");
+                        FieldError(row, 2, "The passwords do not match. Please try again.");
                         continue;
                     }
 
+                    EndField(row, 2);
                     return typedPassword;
                 }
             }
 
-            private static void RegistrationCancelled()
+            //shows a clean notice on its own screen, so no earlier error stays visible
+            private static void RegistrationCancelled(params string[] lines)
             {
-                Console.WriteLine("\nRegistration cancelled. Nothing was saved.");
+                if (lines.Length == 0)
+                {
+                    lines = new string[] { "Nothing was saved." };
+                }
+
+                Console.Clear();
+                AuthBox(ConsoleColor.Yellow, "[ REGISTRATION CANCELLED ]", lines);
                 Pause();
             }
         }
@@ -775,7 +962,7 @@ namespace TillersTillTheEnd
             {
                 Console.ForegroundColor = ConsoleColor.Yellow;
                 Console.WriteLine("+==========================================================+");
-                Console.WriteLine("|                    TILLERS TILL THE END                  |");
+                Console.WriteLine("|                        CORNERSTONE                       |");
                 Console.WriteLine("+----------------------------------------------------------+");
                 Console.WriteLine("| " + title.PadRight(57) + "|");
                 Console.ResetColor();
@@ -840,24 +1027,24 @@ namespace TillersTillTheEnd
                     Console.Clear();
                     Console.ForegroundColor = ConsoleColor.Yellow;
                     Console.WriteLine("╔═════════════════════════════════════════════════════════════════════╗");
-                    Console.WriteLine("║                       TILLERS TILL THE END                          ║");
+                    Console.WriteLine("║                           CORNERSTONE                               ║");
                     Console.WriteLine("╠═════════════════════════════════════════════════════════════════════╣");
                     Console.WriteLine("║                         HARVESTER PORTAL                            ║");
                     Console.WriteLine("║                                                                     ║");
                     Console.WriteLine("║          __________________________________________________         ║");
-                    Console.WriteLine("║         /  _   _   _   _   _   _   _   _   _   _   _   _  /|         ║");
+                    Console.WriteLine("║         /  _   _   _   _   _   _   _   _   _   _   _   _  /|        ║");
                     Console.WriteLine("║        /________________________________________________/ |         ║");
-                    Console.WriteLine("║        |   FARM FRESH PRODUCE  |  HARVEST AND DELIVER   | |         ║");
-                    Console.WriteLine("║        |______________________|________________________|/          ║");
+                    Console.WriteLine("║        |   FRESH PRODUCE  |  HARVEST AND DELIVER   | |              ║");
+                    Console.WriteLine("║        |______________________|________________________|/           ║");
                     Console.WriteLine("╠═════════════════════════════════════════════════════════════════════╣");
                     Console.ResetColor();
                     Console.ForegroundColor = ConsoleColor.Cyan;
-                    Console.WriteLine("║  [1]  View Produce                                                   ║");
-                    Console.WriteLine("║  [2]  Create Order                                                   ║");
-                    Console.WriteLine("║  [3]  View Ongoing Orders                                            ║");
-                    Console.WriteLine("║  [4]  Cancel Order                                                   ║");
-                    Console.WriteLine("║  [5]  View Completed Orders                                          ║");
-                    Console.WriteLine("║  [0]  Exit                                                           ║");
+                    Console.WriteLine("║  [1]  View Produce                                                  ║");
+                    Console.WriteLine("║  [2]  Create Order                                                  ║");
+                    Console.WriteLine("║  [3]  View Ongoing Orders                                           ║");
+                    Console.WriteLine("║  [4]  Cancel Order                                                  ║");
+                    Console.WriteLine("║  [5]  View Completed Orders                                         ║");
+                    Console.WriteLine("║  [0]  Exit                                                          ║");
                     Console.ResetColor();
                     Console.ForegroundColor = ConsoleColor.Yellow;
                     Console.WriteLine("╚═════════════════════════════════════════════════════════════════════╝");
@@ -1524,8 +1711,6 @@ namespace TillersTillTheEnd
                 {
                     Console.Clear();
                     Console.ForegroundColor = ConsoleColor.Yellow;
-                    Console.WriteLine("+==========================================================+");
-                    Console.WriteLine("|                    TILLERS TILL THE END                  |");
                     Console.WriteLine("+----------------------------------------------------------+");
                     Console.WriteLine("|                     EDIT PRODUCE DETAILS                  |");
                     Console.WriteLine("+==========================================================+");
@@ -1699,11 +1884,40 @@ namespace TillersTillTheEnd
         //LGU manipulates Vehicles
         public class LGU : User
         {
-            private void ShowLguSection(string title)
+            private void ShowLguError(string message)
+            {
+                Console.ForegroundColor = ConsoleColor.Red;
+                Console.WriteLine("  [!] " + message + "\n");
+                Console.ResetColor();
+            }
+
+            private void ShowLguSuccess(string message)
+            {
+                Console.ForegroundColor = ConsoleColor.Green;
+                Console.WriteLine("  [+] " + message + "\n");
+                Console.ResetColor();
+            }
+
+            private void ShowLguInfo(string message)
+            {
+                Console.ForegroundColor = ConsoleColor.DarkGray;
+                Console.WriteLine("  " + message);
+                Console.ResetColor();
+            }
+
+            private void ShowLguPrompt(string message)
+            {
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                Console.Write("  > ");
+                Console.ResetColor();
+                Console.Write(message);
+            }
+
+            private void ShowLguSection(string title, string subtitle)
             {
                 Console.ForegroundColor = ConsoleColor.Yellow;
                 Console.WriteLine("+==========================================================+");
-                Console.WriteLine("|                    TILLERS TILL THE END                  |");
+                Console.WriteLine("|                       CORNERSTONE                        |");
                 Console.WriteLine("+----------------------------------------------------------+");
                 Console.WriteLine("| " + title.PadRight(57) + "|");
                 Console.ResetColor();
@@ -1717,7 +1931,79 @@ namespace TillersTillTheEnd
 
                 Console.ForegroundColor = ConsoleColor.Yellow;
                 Console.WriteLine("+==========================================================+");
+                int left = (58 - subtitle.Length) / 2;
+                Console.WriteLine("|" + new string(' ', left) + subtitle + new string(' ', 58 - left - subtitle.Length) + "|");
+                Console.WriteLine("+==========================================================+");
                 Console.ResetColor();
+            }
+
+            //same layout as the Harvester option boxes: yellow title, cyan options
+            private void ShowLguOptions(string title, params string[] options)
+            {
+                int left = (58 - title.Length) / 2;
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                Console.WriteLine("+==========================================================+");
+                Console.WriteLine("|" + new string(' ', left) + title + new string(' ', 58 - left - title.Length) + "|");
+                Console.WriteLine("+==========================================================+");
+                Console.ResetColor();
+
+                Console.ForegroundColor = ConsoleColor.Cyan;
+                foreach (string option in options)
+                {
+                    Console.WriteLine("|  " + option.PadRight(56) + "|");
+                }
+                Console.ResetColor();
+
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                Console.WriteLine("+==========================================================+");
+                Console.ResetColor();
+            }
+
+            //same card as the Harvester order card, for any multi-line summary
+            private void ShowLguCard(string text)
+            {
+                Console.ForegroundColor = ConsoleColor.Cyan;
+                Console.WriteLine("  +--------------------------------------------------------+");
+                string[] lines = text.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+                foreach (string line in lines)
+                {
+                    string display = line.Length > 54 ? line.Substring(0, 54) : line;
+                    Console.WriteLine("  | " + display.PadRight(54) + " |");
+                }
+                Console.WriteLine("  +--------------------------------------------------------+");
+                Console.ResetColor();
+            }
+
+            private void ShowLguVehicleList()
+            {
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                Console.WriteLine("+----------------------------------------------------------+");
+                Console.WriteLine("|                      YOUR VEHICLES                       |");
+                Console.WriteLine("+----------------------------------------------------------+");
+                Console.ResetColor();
+
+                if (vehicleList.Count == 0)
+                {
+                    Console.ForegroundColor = ConsoleColor.DarkGray;
+                    Console.WriteLine("|                                                          |");
+                    Console.WriteLine("|          You currently have no vehicles registered.      |");
+                    Console.WriteLine("|                                                          |");
+                    Console.ResetColor();
+                }
+                else
+                {
+                    foreach (Vehicle vehicle in vehicleList)
+                    {
+                        Console.ForegroundColor = ConsoleColor.Cyan;
+                        Console.WriteLine("|----------------------------------------------------------|");
+                        Console.ResetColor();
+                        Console.WriteLine("| " + vehicle.GetSummary());
+                    }
+
+                    Console.ForegroundColor = ConsoleColor.Cyan;
+                    Console.WriteLine("|----------------------------------------------------------|");
+                    Console.ResetColor();
+                }
             }
 
 
@@ -1754,7 +2040,7 @@ namespace TillersTillTheEnd
                     Console.Clear();
                     Console.ForegroundColor = ConsoleColor.Yellow;
                     Console.WriteLine("╔═════════════════════════════════════════════════════════════════════╗");
-                    Console.WriteLine("║                       TILLERS TILL THE END                          ║");
+                    Console.WriteLine("║                           CORNERSTONE                               ║");
                     Console.WriteLine("╠═════════════════════════════════════════════════════════════════════╣");
                     Console.WriteLine("║                            LGU PORTAL                               ║");
                     Console.WriteLine("║                                                                     ║");
@@ -1808,7 +2094,9 @@ namespace TillersTillTheEnd
                             return;
 
                         default:
+                            Console.ForegroundColor = ConsoleColor.Red;
                             Console.WriteLine("Invalid option. Please enter 1 to 5, or 0 to exit.\n");
+                            Console.ResetColor();
                             break;
                     }
                     Pause();
@@ -1828,10 +2116,7 @@ namespace TillersTillTheEnd
                 while (true)
                 {
                     Console.Clear();
-                    ShowLguSection("AVAILABLE ORDERS");
-                    Console.ForegroundColor = ConsoleColor.Yellow;
-                    Console.WriteLine("===== AVAILABLE ORDERS =====");
-                    Console.ResetColor();
+                    ShowLguSection("AVAILABLE ORDERS", "ORDERS WAITING FOR AN LGU");
 
                     bool found = false;
 
@@ -1839,28 +2124,22 @@ namespace TillersTillTheEnd
                     {
                         if (order.GetOrderStatus() == "Available")
                         {
-                            Console.ForegroundColor = ConsoleColor.Cyan;
-                            Console.WriteLine(order.GetSummary());
-                            Console.ResetColor();
-                            Console.WriteLine("----------------------------");
+                            ShowLguCard(order.GetSummary());
                             found = true;
                         }
                     }
 
                     if (!found)
                     {
-                        Console.WriteLine("There are currently no available orders.\n");
+                        ShowLguInfo("There are currently no available orders.");
                         return;
                     }
 
-                    Console.ForegroundColor = ConsoleColor.Yellow;
+                    ShowLguOptions("AVAILABLE ORDER OPTIONS",
+                        "[1]  Accept Order",
+                        "[0]  Go Back");
 
-                    Console.WriteLine("============================");
-
-                    Console.ResetColor();
-                    Console.WriteLine("1. Accept Order");
-                    Console.WriteLine("2. Exit");
-                    Console.Write("Choose an option: ");
+                    Console.Write("  Choose an option: ");
 
                     string choice = Console.ReadLine() ?? "";
                     Console.WriteLine();
@@ -1871,12 +2150,14 @@ namespace TillersTillTheEnd
                             AcceptAvailableOrder();
                             return;
 
-                        case "2":
+                        case "0":
                             Console.WriteLine("Returning to LGU Management...\n");
                             return;
 
                         default:
-                            Console.WriteLine("Invalid option. Please enter 1 or 2.\n");
+                            Console.ForegroundColor = ConsoleColor.Red;
+                            Console.WriteLine("Invalid option. Please enter 1, or 0 to go back.\n");
+                            Console.ResetColor();
                             break;
                     }
                     Pause();
@@ -1886,12 +2167,12 @@ namespace TillersTillTheEnd
             public void AcceptAvailableOrder()
             {
                 Console.Clear();
-                ShowLguSection("ACCEPT ORDER");
-                Console.Write("Enter Order ID to accept: ");
+                ShowLguSection("ACCEPT ORDER", "ACCEPT AN AVAILABLE ORDER");
+                ShowLguPrompt("Enter Order ID to accept: ");
 
                 if (!int.TryParse(Console.ReadLine(), out int selectedID))
                 {
-                    Console.WriteLine("Invalid Order ID.\n");
+                    ShowLguError("Invalid Order ID.");
                     return;
                 }
 
@@ -1902,7 +2183,7 @@ namespace TillersTillTheEnd
 
                 if (selectedOrder == null)
                 {
-                    Console.WriteLine("Order not found or is no longer available.\n");
+                    ShowLguError("Order not found or is no longer available.");
                     return;
                 }
 
@@ -1913,21 +2194,18 @@ namespace TillersTillTheEnd
                 if (assignedLGU == null ||
                     string.IsNullOrWhiteSpace(assignedLGU.GetLGULocation()))
                 {
-                    Console.WriteLine("Unable to find the LGU's registered location.\n");
+                    ShowLguError("Unable to find the LGU's registered location.");
                     return;
                 }
 
                 if (selectedOrder.AssignToLGU(userID, assignedLGU.GetLGULocation()))
                 {
-                    Console.WriteLine("\nOrder successfully accepted!");
-                    Console.ForegroundColor = ConsoleColor.Cyan;
-                    Console.WriteLine(selectedOrder.GetSummary());
-                    Console.ResetColor();
-                    Console.WriteLine();
+                    ShowLguSuccess("Order successfully accepted!");
+                    ShowLguCard(selectedOrder.GetSummary());
                 }
                 else
                 {
-                    Console.WriteLine("Unable to accept order.\n");
+                    ShowLguError("Unable to accept order.");
                 }
             }
             public void ViewAcceptedAvailableOrder()
@@ -1935,10 +2213,7 @@ namespace TillersTillTheEnd
                 while (true)
                 {
                     Console.Clear();
-                    ShowLguSection("ACCEPTED ORDERS");
-                    Console.ForegroundColor = ConsoleColor.Yellow;
-                    Console.WriteLine("===== YOUR ACCEPTED ORDERS =====");
-                    Console.ResetColor();
+                    ShowLguSection("ACCEPTED ORDERS", "YOUR ACCEPTED ORDERS");
 
                     bool found = false;
 
@@ -1949,23 +2224,22 @@ namespace TillersTillTheEnd
                              order.GetOrderStatus() == "Accepted" ||
                              order.GetOrderStatus() == "Ongoing"))
                         {
-                            Console.ForegroundColor = ConsoleColor.Cyan;
-                            Console.WriteLine(order.GetSummary());
-                            Console.ResetColor();
-                            Console.WriteLine("--------------------------------");
+                            ShowLguCard(order.GetSummary());
                             found = true;
                         }
                     }
 
                     if (!found)
                     {
-                        Console.WriteLine("You currently have no accepted orders.\n");
+                        ShowLguInfo("You currently have no accepted orders.");
                         return;
                     }
 
-                    Console.WriteLine("1. Release Order");
-                    Console.WriteLine("2. Exit");
-                    Console.Write("Choose an option: ");
+                    ShowLguOptions("ACCEPTED ORDER OPTIONS",
+                        "[1]  Release Order",
+                        "[0]  Go Back");
+
+                    Console.Write("  Choose an option: ");
 
                     string choice = Console.ReadLine() ?? "";
                     Console.WriteLine();
@@ -1976,11 +2250,13 @@ namespace TillersTillTheEnd
                             ReleaseOrder();
                             break;
 
-                        case "2":
+                        case "0":
                             return;
 
                         default:
-                            Console.WriteLine("Invalid option. Please enter 1 or 2.\n");
+                            Console.ForegroundColor = ConsoleColor.Red;
+                            Console.WriteLine("Invalid option. Please enter 1, or 0 to go back.\n");
+                            Console.ResetColor();
                             break;
                     }
                     Pause();
@@ -1990,10 +2266,7 @@ namespace TillersTillTheEnd
             public void ReleaseOrder()
             {
                 Console.Clear();
-                ShowLguSection("RELEASE ORDER");
-                Console.ForegroundColor = ConsoleColor.Yellow;
-                Console.WriteLine("===== RELEASE ORDER =====");
-                Console.ResetColor();
+                ShowLguSection("RELEASE ORDER", "SELECT AN ORDER TO RELEASE");
 
                 bool found = false;
 
@@ -2002,25 +2275,22 @@ namespace TillersTillTheEnd
                     if (order.GetLGUID() == userID &&
                         order.GetOrderStatus() == "Processing")
                     {
-                        Console.ForegroundColor = ConsoleColor.Cyan;
-                        Console.WriteLine(order.GetSummary());
-                        Console.ResetColor();
-                        Console.WriteLine("----------------------------");
+                        ShowLguCard(order.GetSummary());
                         found = true;
                     }
                 }
 
                 if (!found)
                 {
-                    Console.WriteLine("You have no orders available for release.\n");
+                    ShowLguInfo("You have no orders available for release.");
                     return;
                 }
 
-                Console.Write("Enter Order ID to release: ");
+                ShowLguPrompt("Enter Order ID to release: ");
 
                 if (!int.TryParse(Console.ReadLine(), out int selectedID))
                 {
-                    Console.WriteLine("Invalid Order ID.\n");
+                    ShowLguError("Invalid Order ID.");
                     return;
                 }
 
@@ -2032,18 +2302,18 @@ namespace TillersTillTheEnd
 
                 if (selectedOrder == null)
                 {
-                    Console.WriteLine("Order not found or cannot be released.\n");
+                    ShowLguError("Order not found or cannot be released.");
                     return;
                 }
 
                 if (selectedOrder.ReleaseByLGU(userID))
                 {
-                    Console.WriteLine("\nOrder successfully released!");
-                    Console.WriteLine("Other LGUs can now accept this order.\n");
+                    ShowLguSuccess("Order successfully released!");
+                    ShowLguInfo("Other LGUs can now accept this order.");
                 }
                 else
                 {
-                    Console.WriteLine("Unable to release order.\n");
+                    ShowLguError("Unable to release order.");
                 }
             }
 
@@ -2053,35 +2323,17 @@ namespace TillersTillTheEnd
                 while (true)
                 {
                     Console.Clear();
-                    ShowLguSection("VEHICLE MANAGEMENT");
-                    Console.ForegroundColor = ConsoleColor.Yellow;
-                    Console.WriteLine("===== YOUR VEHICLES =====");
-                    Console.ResetColor();
+                    ShowLguSection("VEHICLE MANAGEMENT", "MANAGE YOUR VEHICLES");
 
-                    if (vehicleList.Count == 0)
-                    {
-                        Console.WriteLine("You currently have no vehicles registered.\n");
-                    }
-                    else
-                    {
-                        foreach (Vehicle vehicle in vehicleList)
-                        {
-                            Console.ForegroundColor = ConsoleColor.Cyan;
-                            Console.WriteLine(vehicle.GetSummary());
-                            Console.ResetColor();
-                        }
-                    }
+                    ShowLguVehicleList();
 
-                    Console.ForegroundColor = ConsoleColor.Yellow;
+                    ShowLguOptions("VEHICLE OPTIONS",
+                        "[1]  Add Vehicle",
+                        "[2]  Remove Vehicle",
+                        "[3]  Update Vehicle",
+                        "[0]  Go Back");
 
-                    Console.WriteLine("=========================");
-
-                    Console.ResetColor();
-                    Console.WriteLine("1. Add Vehicle");
-                    Console.WriteLine("2. Remove Vehicle");
-                    Console.WriteLine("3. Update Vehicle");
-                    Console.WriteLine("4. Exit");
-                    Console.Write("Choose an option: ");
+                    Console.Write("  Choose an option: ");
 
                     string choice = Console.ReadLine() ?? "";
                     Console.WriteLine();
@@ -2100,12 +2352,14 @@ namespace TillersTillTheEnd
                             UpdateVehicle();
                             break;
 
-                        case "4":
+                        case "0":
                             Console.WriteLine("Exiting...");
                             return;
 
                         default:
-                            Console.WriteLine("Invalid option. Please enter 1 to 3, or 0 to exit.\n");
+                            Console.ForegroundColor = ConsoleColor.Red;
+                            Console.WriteLine("Invalid option. Please enter 1 to 3, or 0 to go back.\n");
+                            Console.ResetColor();
                             break;
                     }
                     Pause();
@@ -2115,7 +2369,7 @@ namespace TillersTillTheEnd
             public void AddVehicle()
             {
                 Console.Clear();
-                ShowLguSection("ADD VEHICLE");
+                ShowLguSection("ADD VEHICLE", "REGISTER A NEW VEHICLE");
                 string plateNumber = "";
                 string model = "";
                 string vehicleType = "";
@@ -2130,7 +2384,7 @@ namespace TillersTillTheEnd
 
                     if (string.IsNullOrWhiteSpace(plateNumber))
                     {
-                        Console.WriteLine("Invalid plate number.\n");
+                        ShowLguError("Invalid plate number.");
                         continue;
                     }
 
@@ -2145,7 +2399,7 @@ namespace TillersTillTheEnd
 
                     if (string.IsNullOrWhiteSpace(model))
                     {
-                        Console.WriteLine("Invalid vehicle model.\n");
+                        ShowLguError("Invalid vehicle model.");
                         continue;
                     }
 
@@ -2160,7 +2414,7 @@ namespace TillersTillTheEnd
 
                     if (string.IsNullOrWhiteSpace(vehicleType))
                     {
-                        Console.WriteLine("Invalid vehicle type.\n");
+                        ShowLguError("Invalid vehicle type.");
                         continue;
                     }
 
@@ -2175,7 +2429,7 @@ namespace TillersTillTheEnd
 
                     if (!decimal.TryParse(input, out capacity) || capacity <= 0)
                     {
-                        Console.WriteLine("Invalid capacity. Please enter a positive number.\n");
+                        ShowLguError("Invalid capacity. Please enter a positive number.");
                         continue;
                     }
 
@@ -2195,54 +2449,31 @@ namespace TillersTillTheEnd
                 vehicleList.Add(newVehicle);
                 nextVehicleID++;
 
-                Console.WriteLine("\nVehicle successfully registered!\n");
+                ShowLguSuccess("Vehicle successfully registered!");
             }
             public void RemoveVehicle()
             {
                 while (true)
                 {
                     Console.Clear();
-                    ShowLguSection("REMOVE VEHICLE");
+                    ShowLguSection("REMOVE VEHICLE", "SELECT A VEHICLE TO REMOVE");
 
                     if (vehicleList.Count == 0)
                     {
-                        Console.ForegroundColor = ConsoleColor.Red;
-                        Console.WriteLine("[!] You currently have no vehicles registered.\n");
-                        Console.ResetColor();
+                        ShowLguError("You currently have no vehicles registered.");
                         return;
                     }
 
-                    Console.ForegroundColor = ConsoleColor.Yellow;
-                    Console.WriteLine("+----------------------------------------------------------+");
-                    Console.WriteLine("|                     YOUR VEHICLES                        |");
-                    Console.WriteLine("+----------------------------------------------------------+");
-                    Console.ResetColor();
+                    ShowLguVehicleList();
 
-                    foreach (Vehicle vehicle in vehicleList)
-                    {
-                        Console.ForegroundColor = ConsoleColor.Cyan;
-                        Console.WriteLine("| " + vehicle.GetSummary());
-                        Console.ResetColor();
-                    }
-
-                    Console.ForegroundColor = ConsoleColor.Yellow;
-                    Console.WriteLine("+----------------------------------------------------------+");
-                    Console.WriteLine("|  [0]  Go Back to Vehicle Menu                             |");
-                    Console.WriteLine("+----------------------------------------------------------+");
-                    Console.ResetColor();
-
-                    Console.ForegroundColor = ConsoleColor.Green;
-                    Console.Write("Enter Vehicle ID to remove (0 to go back): ");
-                    Console.ResetColor();
+                    ShowLguPrompt("Enter Vehicle ID to remove (0 to go back): ");
                     string input = (Console.ReadLine() ?? "").Trim();
 
                     if (input == "0") return;
 
                     if (!int.TryParse(input, out int vehicleID))
                     {
-                        Console.ForegroundColor = ConsoleColor.Red;
-                        Console.WriteLine("[!] Invalid ID. Enter a numeric Vehicle ID, or 0 to go back.\n");
-                        Console.ResetColor();
+                        ShowLguError("Invalid ID. Enter a numeric Vehicle ID, or 0 to go back.");
                         Pause();
                         continue;
                     }
@@ -2250,9 +2481,7 @@ namespace TillersTillTheEnd
                     Vehicle vehicleToRemove = vehicleList.FirstOrDefault(v => v.vehicleID == vehicleID);
                     if (vehicleToRemove == null)
                     {
-                        Console.ForegroundColor = ConsoleColor.Red;
-                        Console.WriteLine("[!] Vehicle ID not found. Please select an ID from the list.\n");
-                        Console.ResetColor();
+                        ShowLguError("Vehicle ID not found. Please select an ID from the list.");
                         Pause();
                         continue;
                     }
@@ -2265,48 +2494,34 @@ namespace TillersTillTheEnd
 
                     if (isAssigned || isInActiveTrip)
                     {
-                        Console.ForegroundColor = ConsoleColor.Red;
-                        Console.WriteLine("[!] Cannot remove this vehicle because it is assigned to a driver or used in an active trip.\n");
-                        Console.ResetColor();
+                        ShowLguError("Cannot remove this vehicle because it is assigned to a driver or used in an active trip.");
                         Pause();
                         continue;
                     }
 
                     vehicleList.Remove(vehicleToRemove);
-                    Console.ForegroundColor = ConsoleColor.Green;
-                    Console.WriteLine("[+] Vehicle successfully removed!\n");
-                    Console.ResetColor();
+                    ShowLguSuccess("Vehicle successfully removed!");
                     Pause();
                 }
             }
             public void UpdateVehicle()
             {
                 Console.Clear();
-                ShowLguSection("UPDATE VEHICLE");
+                ShowLguSection("UPDATE VEHICLE", "SELECT A VEHICLE TO EDIT");
                 if (vehicleList.Count == 0)
                 {
-                    Console.WriteLine("You currently have no vehicles registered.\n");
+                    ShowLguError("You currently have no vehicles registered.");
                     return;
                 }
 
                 while (true)
                 {
                     Console.Clear();
-                    ShowLguSection("UPDATE VEHICLE");
-                    Console.ForegroundColor = ConsoleColor.Yellow;
-                    Console.WriteLine("+----------------------------------------------------------+");
-                    Console.WriteLine("|                     YOUR VEHICLES                        |");
-                    Console.WriteLine("+----------------------------------------------------------+");
-                    Console.ResetColor();
+                    ShowLguSection("UPDATE VEHICLE", "SELECT A VEHICLE TO EDIT");
 
-                    foreach (Vehicle vehicle in vehicleList)
-                    {
-                        Console.ForegroundColor = ConsoleColor.Cyan;
-                        Console.WriteLine(vehicle.GetSummary());
-                        Console.ResetColor();
-                    }
+                    ShowLguVehicleList();
 
-                    Console.Write("\nEnter Vehicle ID to update (or 0 to go back): ");
+                    ShowLguPrompt("Enter Vehicle ID to update (or 0 to go back): ");
                     string idInput = Console.ReadLine() ?? "";
 
                     if (idInput.ToUpper() == "0")
@@ -2316,9 +2531,7 @@ namespace TillersTillTheEnd
 
                     if (!int.TryParse(idInput, out int vehicleID))
                     {
-                        Console.ForegroundColor = ConsoleColor.Red;
-                        Console.WriteLine("[!] Invalid ID. Enter a numeric Vehicle ID, or 0 to go back.");
-                        Console.ResetColor();
+                        ShowLguError("Invalid ID. Enter a numeric Vehicle ID, or 0 to go back.");
                         Pause();
                         continue;
                     }
@@ -2329,9 +2542,7 @@ namespace TillersTillTheEnd
 
                     if (selectedVehicle == null)
                     {
-                        Console.ForegroundColor = ConsoleColor.Red;
-                        Console.WriteLine("[!] Vehicle ID not found. Please select an ID from the list.\n");
-                        Console.ResetColor();
+                        ShowLguError("Vehicle ID not found. Please select an ID from the list.");
                         Pause();
                         continue;
                     }
@@ -2346,10 +2557,7 @@ namespace TillersTillTheEnd
                 while (true)
                 {
                     Console.Clear();
-                    ShowLguSection("COMPLETED ORDERS");
-                    Console.ForegroundColor = ConsoleColor.Yellow;
-                    Console.WriteLine("===== COMPLETED ORDERS =====");
-                    Console.ResetColor();
+                    ShowLguSection("COMPLETED ORDERS", "YOUR COMPLETED ORDERS");
 
                     bool found = false;
 
@@ -2358,28 +2566,22 @@ namespace TillersTillTheEnd
                         if (order.GetLGUID() == userID &&
                             order.GetOrderStatus() == "Completed")
                         {
-                            Console.ForegroundColor = ConsoleColor.Cyan;
-                            Console.WriteLine(order.GetSummary());
-                            Console.ResetColor();
-                            Console.WriteLine("----------------------------");
+                            ShowLguCard(order.GetSummary());
                             found = true;
                         }
                     }
 
                     if (!found)
                     {
-                        Console.WriteLine("You currently have no completed orders.\n");
+                        ShowLguInfo("You currently have no completed orders.");
                         return;
                     }
 
-                    Console.ForegroundColor = ConsoleColor.Yellow;
+                    ShowLguOptions("COMPLETED ORDER OPTIONS",
+                        "[1]  Manage Transaction and Payment",
+                        "[0]  Go Back");
 
-                    Console.WriteLine("============================");
-
-                    Console.ResetColor();
-                    Console.WriteLine("1. Manage Transaction and Payment");
-                    Console.WriteLine("2. Exit");
-                    Console.Write("Choose an option: ");
+                    Console.Write("  Choose an option: ");
 
                     string choice = Console.ReadLine() ?? "";
                     Console.WriteLine();
@@ -2390,11 +2592,13 @@ namespace TillersTillTheEnd
                             ManageTransactionPayment();
                             break;
 
-                        case "2":
+                        case "0":
                             return;
 
                         default:
-                            Console.WriteLine("Invalid option. Please enter 1 or 2.\n");
+                            Console.ForegroundColor = ConsoleColor.Red;
+                            Console.WriteLine("Invalid option. Please enter 1, or 0 to go back.\n");
+                            Console.ResetColor();
                             break;
                     }
                     Pause();
@@ -2404,10 +2608,7 @@ namespace TillersTillTheEnd
             public void ManageTransactionPayment()
             {
                 Console.Clear();
-                ShowLguSection("TRANSACTION AND PAYMENT");
-                Console.ForegroundColor = ConsoleColor.Yellow;
-                Console.WriteLine("===== TRANSACTION MANAGEMENT =====");
-                Console.ResetColor();
+                ShowLguSection("TRANSACTION AND PAYMENT", "TRANSACTION MANAGEMENT");
 
                 List<Order> completedOrders = OrderManager.GetOrders()
                     .Where(order => order.GetLGUID() == userID &&
@@ -2416,19 +2617,16 @@ namespace TillersTillTheEnd
 
                 if (completedOrders.Count == 0)
                 {
-                    Console.WriteLine("You have no completed orders.\n");
+                    ShowLguError("You have no completed orders.");
                     return;
                 }
 
                 foreach (Order order in completedOrders)
                 {
-                    Console.ForegroundColor = ConsoleColor.Cyan;
-                    Console.WriteLine(order.GetSummary());
-                    Console.ResetColor();
-                    Console.WriteLine("----------------------------");
+                    ShowLguCard(order.GetSummary());
                 }
 
-                Console.Write("Enter Order ID to manage (or 0 to go back): ");
+                ShowLguPrompt("Enter Order ID to manage (or 0 to go back): ");
                 string input = Console.ReadLine() ?? "";
 
                 if (input.ToUpper() == "0")
@@ -2438,7 +2636,7 @@ namespace TillersTillTheEnd
 
                 if (!int.TryParse(input, out int selectedID))
                 {
-                    Console.WriteLine("Invalid Order ID.\n");
+                    ShowLguError("Invalid Order ID.");
                     return;
                 }
 
@@ -2448,7 +2646,7 @@ namespace TillersTillTheEnd
 
                 if (selectedOrder == null)
                 {
-                    Console.WriteLine("Order not found in your completed orders.\n");
+                    ShowLguError("Order not found in your completed orders.");
                     return;
                 }
 
@@ -2459,51 +2657,54 @@ namespace TillersTillTheEnd
 
                 if (selectedTransaction == null)
                 {
-                    Console.WriteLine("No transaction found for this order.\n");
+                    ShowLguError("No transaction found for this order.");
                     return;
                 }
 
-                Console.WriteLine("\n===== TRANSACTION DETAILS =====");
-                Console.WriteLine($"Transaction ID: {selectedTransaction.GetTransactionID()}");
-                Console.WriteLine($"Order ID: {selectedTransaction.GetOrderID()}");
-                Console.WriteLine($"Product Amount: PHP {selectedTransaction.GetProductAmount():N2}");
-                Console.WriteLine($"Transport Fee: PHP {selectedTransaction.GetTransportFee():N2}");
-                Console.WriteLine($"Total Amount: PHP {selectedTransaction.GetTotalAmount():N2}");
-                Console.WriteLine($"Payment Method: {selectedTransaction.GetPaymentMethod()}");
-                Console.WriteLine($"Payment Status: {selectedTransaction.GetPaymentStatus()}");
-                Console.WriteLine($"Transaction Date: {selectedTransaction.GetTransactionDate():dd/MM/yyyy hh:mm tt}");
-                Console.ForegroundColor = ConsoleColor.Yellow;
-                Console.WriteLine("===============================\n");
+                Console.ForegroundColor = ConsoleColor.Green;
+                Console.WriteLine("\n  TRANSACTION DETAILS");
                 Console.ResetColor();
+                ShowLguCard($"Transaction ID: {selectedTransaction.GetTransactionID()}\n" +
+                            $"Order ID: {selectedTransaction.GetOrderID()}\n" +
+                            $"Product Amount: PHP {selectedTransaction.GetProductAmount():N2}\n" +
+                            $"Transport Fee: PHP {selectedTransaction.GetTransportFee():N2}\n" +
+                            $"Total Amount: PHP {selectedTransaction.GetTotalAmount():N2}\n" +
+                            $"Payment Method: {selectedTransaction.GetPaymentMethod()}\n" +
+                            $"Payment Status: {selectedTransaction.GetPaymentStatus()}\n" +
+                            $"Transaction Date: {selectedTransaction.GetTransactionDate():dd/MM/yyyy hh:mm tt}");
 
                 if (selectedTransaction.GetPaymentStatus() == "Paid")
                 {
-                    Console.WriteLine("This transaction has already been paid.\n");
+                    ShowLguInfo("This transaction has already been paid.");
                     return;
                 }
 
-                Console.WriteLine("1. Record Payment");
-                Console.WriteLine("2. Back");
-                Console.Write("Choose an option: ");
+                ShowLguOptions("PAYMENT OPTIONS",
+                    "[1]  Record Payment",
+                    "[0]  Go Back");
+
+                Console.Write("  Choose an option: ");
 
                 string paymentChoice = Console.ReadLine() ?? "";
 
-                if (paymentChoice == "2")
+                if (paymentChoice == "0")
                 {
                     return;
                 }
 
                 if (paymentChoice != "1")
                 {
-                    Console.WriteLine("Invalid option.\n");
+                    ShowLguError("Invalid option.");
                     return;
                 }
 
-                Console.WriteLine("\n===== PAYMENT METHOD =====");
-                Console.WriteLine("1. Cash");
-                Console.WriteLine("2. Bank Transfer");
-                Console.WriteLine("3. E-Wallet");
-                Console.Write("Choose payment method: ");
+                Console.WriteLine();
+                ShowLguOptions("PAYMENT METHOD",
+                    "[1]  Cash",
+                    "[2]  Bank Transfer",
+                    "[3]  E-Wallet");
+
+                Console.Write("  Choose payment method: ");
 
                 string methodChoice = Console.ReadLine() ?? "";
 
@@ -2524,15 +2725,17 @@ namespace TillersTillTheEnd
                         break;
 
                     default:
-                        Console.WriteLine("Invalid payment method.\n");
+                        ShowLguError("Invalid payment method.");
                         return;
                 }
 
                 if (!selectedTransaction.SetPaymentMethod(paymentMethod))
                 {
-                    Console.WriteLine("Unable to set payment method.\n");
+                    ShowLguError("Unable to set payment method.");
                     return;
                 }
+
+                ShowLguSuccess("Payment method set to " + paymentMethod + ".");
             }
 
         }
@@ -2648,8 +2851,6 @@ namespace TillersTillTheEnd
                 {
                     Console.Clear();
                     Console.ForegroundColor = ConsoleColor.Yellow;
-                    Console.WriteLine("+==========================================================+");
-                    Console.WriteLine("|                    TILLERS TILL THE END                  |");
                     Console.WriteLine("+----------------------------------------------------------+");
                     Console.WriteLine("|                    EDIT VEHICLE DETAILS                  |");
                     Console.WriteLine("+==========================================================+");
@@ -2780,24 +2981,139 @@ namespace TillersTillTheEnd
         //in one trip there can be multiple orders. Trip has a list of orders. Add and remove orders to the trip
         public class Driver : User
         {
-            private void ShowDriverSection(string title)
+            //[UI] helper methods below use the same layout and colors as the Harvester and LGU screens
+            private void ShowDriverError(string message)
+            {
+                Console.ForegroundColor = ConsoleColor.Red;
+                Console.WriteLine("  [!] " + message + "\n");
+                Console.ResetColor();
+            }
+
+            private void ShowDriverSuccess(string message)
+            {
+                Console.ForegroundColor = ConsoleColor.Green;
+                Console.WriteLine("  [+] " + message + "\n");
+                Console.ResetColor();
+            }
+
+            private void ShowDriverWarning(string message)
+            {
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                Console.WriteLine("  [!] " + message + "\n");
+                Console.ResetColor();
+            }
+
+            private void ShowDriverInfo(string message)
+            {
+                Console.ForegroundColor = ConsoleColor.DarkGray;
+                Console.WriteLine("  " + message);
+                Console.ResetColor();
+            }
+
+            private void ShowDriverPrompt(string message)
+            {
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                Console.Write("  > ");
+                Console.ResetColor();
+                Console.Write(message);
+            }
+
+            private void ShowDriverSection(string title, string subtitle)
             {
                 Console.ForegroundColor = ConsoleColor.Yellow;
                 Console.WriteLine("+==========================================================+");
-                Console.WriteLine("|                    TILLERS TILL THE END                  |");
+                Console.WriteLine("|                        CORNERSTONE                       |");
                 Console.WriteLine("+----------------------------------------------------------+");
                 Console.WriteLine("| " + title.PadRight(57) + "|");
                 Console.ResetColor();
 
-                Console.ForegroundColor = ConsoleColor.Cyan;
-                Console.WriteLine("|                 ______________________                   |");
-                Console.WriteLine("|            ____/|_||_||_||_||_||_||_\\`.__               |");
-                Console.WriteLine("|           (     DELIVERY AND TRANSPORT    _\\             |");
-                Console.WriteLine("|            `--(O)-------------------(O)--'                |");
+                Console.ForegroundColor = ConsoleColor.Green;
+                Console.WriteLine(@"|                   ____________________                   |");
+                Console.WriteLine(@"|              ____/|_||_||_||_||_||_||_\`.__              |");
+                Console.WriteLine(@"|             (   DELIVERY & TRANSPORT    _\               |");
+                Console.WriteLine(@"|             `--(O)------------------(O)--'               |");
                 Console.ResetColor();
 
                 Console.ForegroundColor = ConsoleColor.Yellow;
                 Console.WriteLine("+==========================================================+");
+                int left = (58 - subtitle.Length) / 2;
+                Console.WriteLine("|" + new string(' ', left) + subtitle + new string(' ', 58 - left - subtitle.Length) + "|");
+                Console.WriteLine("+==========================================================+");
+                Console.ResetColor();
+            }
+
+            //yellow title box, same as the "YOUR VEHICLES" / "YOUR PRODUCE LIST" boxes
+            private void ShowDriverBoxTitle(string title)
+            {
+                int left = (58 - title.Length) / 2;
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                Console.WriteLine("+----------------------------------------------------------+");
+                Console.WriteLine("|" + new string(' ', left) + title + new string(' ', 58 - left - title.Length) + "|");
+                Console.WriteLine("+----------------------------------------------------------+");
+                Console.ResetColor();
+            }
+
+            //gray "nothing here" box, same as the empty produce / vehicle lists
+            private void ShowDriverEmpty(string message)
+            {
+                int left = (58 - message.Length) / 2;
+                Console.ForegroundColor = ConsoleColor.DarkGray;
+                Console.WriteLine("|                                                          |");
+                Console.WriteLine("|" + new string(' ', left) + message + new string(' ', 58 - left - message.Length) + "|");
+                Console.WriteLine("|                                                          |");
+                Console.ResetColor();
+            }
+
+            //cyan separator + one summary line, same as the vehicle / produce list rows
+            private void ShowDriverListRow(string summary)
+            {
+                Console.ForegroundColor = ConsoleColor.Cyan;
+                Console.WriteLine("|----------------------------------------------------------|");
+                Console.ResetColor();
+                Console.WriteLine("| " + summary);
+            }
+
+            private void ShowDriverListEnd()
+            {
+                Console.ForegroundColor = ConsoleColor.Cyan;
+                Console.WriteLine("|----------------------------------------------------------|");
+                Console.ResetColor();
+            }
+
+            //same layout as the Harvester option boxes: yellow title, cyan options
+            private void ShowDriverOptions(string title, params string[] options)
+            {
+                int left = (58 - title.Length) / 2;
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                Console.WriteLine("+==========================================================+");
+                Console.WriteLine("|" + new string(' ', left) + title + new string(' ', 58 - left - title.Length) + "|");
+                Console.WriteLine("+==========================================================+");
+                Console.ResetColor();
+
+                Console.ForegroundColor = ConsoleColor.Cyan;
+                foreach (string option in options)
+                {
+                    Console.WriteLine("|  " + option.PadRight(56) + "|");
+                }
+                Console.ResetColor();
+
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                Console.WriteLine("+==========================================================+");
+                Console.ResetColor();
+            }
+
+            //same card as the Harvester order card, for any multi-line summary
+            private void ShowDriverCard(string text)
+            {
+                Console.ForegroundColor = ConsoleColor.Cyan;
+                Console.WriteLine("  +--------------------------------------------------------+");
+                string[] lines = text.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+                foreach (string line in lines)
+                {
+                    string display = line.Length > 54 ? line.Substring(0, 54) : line;
+                    Console.WriteLine("  | " + display.PadRight(54) + " |");
+                }
+                Console.WriteLine("  +--------------------------------------------------------+");
                 Console.ResetColor();
             }
 
@@ -2841,7 +3157,7 @@ namespace TillersTillTheEnd
 
                 if (assignedLGU == null)
                 {
-                    Console.WriteLine("Assigned LGU not found.\n");
+                    ShowDriverError("Assigned LGU not found.");
                     return;
                 }
 
@@ -2852,21 +3168,21 @@ namespace TillersTillTheEnd
                     Console.Clear();
                     Console.ForegroundColor = ConsoleColor.Yellow;
                     Console.WriteLine("╔═════════════════════════════════════════════════════════════════════╗");
-                    Console.WriteLine("║                       TILLERS TILL THE END                          ║");
+                    Console.WriteLine("║                           CORNERSTONE                               ║");
                     Console.WriteLine("╠═════════════════════════════════════════════════════════════════════╣");
-                    Console.WriteLine("║                           DRIVER PORTAL                             ║");
+                    Console.WriteLine("║                            DRIVER PORTAL                            ║");
                     Console.WriteLine("║                                                                     ║");
-                    Console.WriteLine("║             _________                                               ║");
-                    Console.WriteLine("║        ____/|_||_||_\\`.__                                           ║");
-                    Console.WriteLine("║       (    _    _    _ _\\                                           ║");
-                    Console.WriteLine("║       =`-(_)--(_)--(_)-'                                            ║");
+                    Console.WriteLine(@"║                         ____________________                        ║");
+                    Console.WriteLine(@"║                    ____/|_||_||_||_||_||_||_\`.__                   ║");
+                    Console.WriteLine(@"║                   (   DELIVERY & TRANSPORT    _\                    ║");
+                    Console.WriteLine(@"║                   `--(O)------------------(O)--'                    ║");
                     Console.WriteLine("╠═════════════════════════════════════════════════════════════════════╣");
                     Console.ResetColor();
                     Console.ForegroundColor = ConsoleColor.Cyan;
-                    Console.WriteLine("║  [1]  View Vehicle                                                   ║");
-                    Console.WriteLine("║  [2]  View Orders                                                    ║");
-                    Console.WriteLine("║  [3]  View Trip Details                                              ║");
-                    Console.WriteLine("║  [0]  Exit                                                           ║");
+                    Console.WriteLine("║  [1]  View Vehicle                                                  ║");
+                    Console.WriteLine("║  [2]  View Orders                                                   ║");
+                    Console.WriteLine("║  [3]  View Trip Details                                             ║");
+                    Console.WriteLine("║  [0]  Exit                                                          ║");
                     Console.ResetColor();
                     Console.ForegroundColor = ConsoleColor.Yellow;
                     Console.WriteLine("╚═════════════════════════════════════════════════════════════════════╝");
@@ -2895,7 +3211,9 @@ namespace TillersTillTheEnd
                             return;
 
                         default:
+                            Console.ForegroundColor = ConsoleColor.Red;
                             Console.WriteLine("Invalid option. Please enter 1 to 3, or 0 to exit.\n");
+                            Console.ResetColor();
                             break;
                     }
                     Pause();
@@ -2909,36 +3227,26 @@ namespace TillersTillTheEnd
                 while (true)
                 {
                     Console.Clear();
-                    ShowDriverSection("YOUR VEHICLE");
-                    Console.ForegroundColor = ConsoleColor.Yellow;
-                    Console.WriteLine("╔══════════════════════════════════════════════╗");
-                    Console.WriteLine("║                  YOUR VEHICLE                ║");
-                    Console.WriteLine("╠══════════════════════════════════════════════╣");
-                    Console.ResetColor();
+                    ShowDriverSection("YOUR VEHICLE", "MANAGE YOUR VEHICLE");
+
+                    ShowDriverBoxTitle("YOUR VEHICLE");
 
                     if (assignedVehicle == null)
                     {
-                        Console.WriteLine("You currently have no vehicle assigned.\n");
+                        ShowDriverEmpty("You currently have no vehicle assigned.");
                     }
                     else
                     {
-                        Console.ForegroundColor = ConsoleColor.Cyan;
-                        Console.WriteLine(assignedVehicle.GetSummary());
-                        Console.ResetColor();
+                        ShowDriverListRow(assignedVehicle.GetSummary());
+                        ShowDriverListEnd();
                     }
 
-                    Console.ForegroundColor = ConsoleColor.Yellow;
-                    Console.WriteLine("╠══════════════════════════════════════════════╣");
-                    Console.ResetColor();
-                    Console.ForegroundColor = ConsoleColor.Cyan;
-                    Console.WriteLine("║  [1]  Select Vehicle                         ║");
-                    Console.WriteLine("║  [2]  Release Vehicle                        ║");
-                    Console.WriteLine("║  [0]  Back                                   ║");
-                    Console.ResetColor();
-                    Console.ForegroundColor = ConsoleColor.Yellow;
-                    Console.WriteLine("╚══════════════════════════════════════════════╝");
-                    Console.ResetColor();
-                    Console.Write("  Enter your choice: ");
+                    ShowDriverOptions("VEHICLE OPTIONS",
+                        "[1]  Select Vehicle",
+                        "[2]  Release Vehicle",
+                        "[0]  Go Back");
+
+                    Console.Write("  Choose an option: ");
 
                     string choice = Console.ReadLine() ?? "";
                     Console.WriteLine();
@@ -2958,7 +3266,9 @@ namespace TillersTillTheEnd
                             return;
 
                         default:
+                            Console.ForegroundColor = ConsoleColor.Red;
                             Console.WriteLine("Invalid option. Please enter 1 or 2, or 0 to go back.\n");
+                            Console.ResetColor();
                             break;
                     }
                     Pause();
@@ -2968,15 +3278,14 @@ namespace TillersTillTheEnd
             public void SelectVehicle(List<Vehicle> vehicleList)
             {
                 Console.Clear();
-                ShowDriverSection("SELECT VEHICLE");
+                ShowDriverSection("SELECT VEHICLE", "CHOOSE AN AVAILABLE VEHICLE");
                 if (assignedVehicle != null)
                 {
-                    Console.WriteLine("You already have a vehicle selected. Release it first.\n");
+                    ShowDriverWarning("You already have a vehicle selected. Release it first.");
                     return;
                 }
-                Console.ForegroundColor = ConsoleColor.Yellow;
-                Console.WriteLine("===== AVAILABLE VEHICLES =====");
-                Console.ResetColor();
+
+                ShowDriverBoxTitle("AVAILABLE VEHICLES");
 
                 List<Vehicle> availableVehicles = new List<Vehicle>();
 
@@ -2985,23 +3294,24 @@ namespace TillersTillTheEnd
                     if (vehicle.vehicleStatus == "Available")
                     {
                         availableVehicles.Add(vehicle);
-                        Console.ForegroundColor = ConsoleColor.Cyan;
-                        Console.WriteLine(vehicle.GetSummary());
-                        Console.ResetColor();
+                        ShowDriverListRow(vehicle.GetSummary());
                     }
                 }
 
                 if (availableVehicles.Count == 0)
                 {
-                    Console.WriteLine("No available vehicles.\n");
+                    ShowDriverEmpty("No available vehicles.");
                     return;
                 }
 
-                Console.Write("\nEnter Vehicle ID: ");
+                ShowDriverListEnd();
+
+                Console.WriteLine();
+                ShowDriverPrompt("Enter Vehicle ID: ");
 
                 if (!int.TryParse(Console.ReadLine(), out int selectedID))
                 {
-                    Console.WriteLine("Invalid Vehicle ID.\n");
+                    ShowDriverError("Invalid Vehicle ID.");
                     return;
                 }
 
@@ -3018,35 +3328,35 @@ namespace TillersTillTheEnd
 
                 if (selectedVehicle == null)
                 {
-                    Console.WriteLine("Vehicle not found.\n");
+                    ShowDriverError("Vehicle not found.");
                     return;
                 }
 
                 assignedVehicle = selectedVehicle;
                 assignedVehicle.SetVehicleStatus("Unavailable");
 
-                Console.WriteLine("Vehicle successfully selected!\n");
+                ShowDriverSuccess("Vehicle successfully selected!");
             }
             public void ReleaseVehicle()
             {
                 Console.Clear();
-                ShowDriverSection("RELEASE VEHICLE");
+                ShowDriverSection("RELEASE VEHICLE", "RETURN YOUR VEHICLE TO THE LGU");
                 if (assignedVehicle == null)
                 {
-                    Console.WriteLine("You currently have no vehicle selected.\n");
+                    ShowDriverWarning("You currently have no vehicle selected.");
                     return;
                 }
 
                 if (currentTrip != null && currentTrip.IsActive())
                 {
-                    Console.WriteLine("You cannot release your vehicle while you have an active trip.\n");
+                    ShowDriverWarning("You cannot release your vehicle while you have an active trip.");
                     return;
                 }
 
                 assignedVehicle.SetVehicleStatus("Available");
                 assignedVehicle = null;
 
-                Console.WriteLine("Vehicle successfully released!\n");
+                ShowDriverSuccess("Vehicle successfully released!");
             }
 
             //ViewOrderMenu
@@ -3055,10 +3365,7 @@ namespace TillersTillTheEnd
                 while (true)
                 {
                     Console.Clear();
-                    ShowDriverSection("AVAILABLE ORDERS");
-                    Console.ForegroundColor = ConsoleColor.Yellow;
-                    Console.WriteLine("===== AVAILABLE ORDERS =====");
-                    Console.ResetColor();
+                    ShowDriverSection("AVAILABLE ORDERS", "ORDERS WAITING FOR A DRIVER");
 
                     List<Order> orders = OrderManager.GetOrders();
 
@@ -3069,28 +3376,21 @@ namespace TillersTillTheEnd
                         if (order.GetLGUID() == lguID &&
                             order.GetOrderStatus() == "Processing")
                         {
-                            Console.ForegroundColor = ConsoleColor.Cyan;
-                            Console.WriteLine(order.GetSummary());
-                            Console.ResetColor();
-                            Console.WriteLine("----------------------------");
+                            ShowDriverCard(order.GetSummary());
                             found = true;
                         }
                     }
 
                     if (!found)
                     {
-                        Console.WriteLine("There are currently no available orders.\n");
+                        ShowDriverInfo("There are currently no available orders.");
                     }
 
-                    Console.ForegroundColor = ConsoleColor.Yellow;
+                    ShowDriverOptions("AVAILABLE ORDER OPTIONS",
+                        "[1]  Accept Order",
+                        "[0]  Go Back");
 
-                    Console.WriteLine("============================");
-
-                    Console.ResetColor();
-                    Console.WriteLine("1. Accept Order");
-                    Console.WriteLine("2. Exit");
-
-                    Console.Write("Choose an option: ");
+                    Console.Write("  Choose an option: ");
                     string choice = Console.ReadLine() ?? "";
                     Console.WriteLine();
 
@@ -3103,16 +3403,18 @@ namespace TillersTillTheEnd
                             }
                             else
                             {
-                                Console.WriteLine("There are no available orders to accept.\n");
+                                ShowDriverWarning("There are no available orders to accept.");
                             }
                             break;
 
-                        case "2":
-                            Console.WriteLine("Exiting...");
+                        case "0":
+                            Console.WriteLine("Returning to Driver Menu...\n");
                             return;
 
                         default:
-                            Console.WriteLine("Invalid option.\n");
+                            Console.ForegroundColor = ConsoleColor.Red;
+                            Console.WriteLine("Invalid option. Please enter 1, or 0 to go back.\n");
+                            Console.ResetColor();
                             break;
                     }
                     Pause();
@@ -3122,25 +3424,19 @@ namespace TillersTillTheEnd
             public void AcceptOrders()
             {
                 Console.Clear();
-                ShowDriverSection("MANAGE ORDERS");
+                ShowDriverSection("MANAGE ORDERS", "ADD AN ORDER TO YOUR TRIP");
                 if (assignedVehicle == null)
                 {
-                    Console.WriteLine("Please select a vehicle first.\n");
+                    ShowDriverWarning("Please select a vehicle first.");
                     return;
                 }
 
                 if (currentTrip != null &&
                     currentTrip.GetTripStatus() != "Preparing")
                 {
-                    Console.WriteLine("You already have a trip in progress.\n");
+                    ShowDriverWarning("You already have a trip in progress.");
                     return;
                 }
-
-                Console.ForegroundColor = ConsoleColor.Yellow;
-
-                Console.WriteLine("===== AVAILABLE ORDERS =====");
-
-                Console.ResetColor();
 
                 bool found = false;
 
@@ -3149,21 +3445,18 @@ namespace TillersTillTheEnd
                     if (order.GetLGUID() == lguID &&
                         order.GetOrderStatus() == "Processing")
                     {
-                        Console.ForegroundColor = ConsoleColor.Cyan;
-                        Console.WriteLine(order.GetSummary());
-                        Console.ResetColor();
-                        Console.WriteLine("----------------------------");
+                        ShowDriverCard(order.GetSummary());
                         found = true;
                     }
                 }
 
                 if (!found)
                 {
-                    Console.WriteLine("There are no available orders to accept.\n");
+                    ShowDriverInfo("There are no available orders to accept.");
                     return;
                 }
 
-                Console.Write("Enter Order ID to accept (or 0 to go back): ");
+                ShowDriverPrompt("Enter Order ID to accept (or 0 to go back): ");
                 string input = Console.ReadLine() ?? "";
 
                 if (input.ToUpper() == "0")
@@ -3173,7 +3466,7 @@ namespace TillersTillTheEnd
 
                 if (!int.TryParse(input, out int selectedID))
                 {
-                    Console.WriteLine("Invalid Order ID.\n");
+                    ShowDriverError("Invalid Order ID.");
                     return;
                 }
 
@@ -3185,7 +3478,7 @@ namespace TillersTillTheEnd
 
                 if (selectedOrder == null)
                 {
-                    Console.WriteLine("Order not found or unavailable.\n");
+                    ShowDriverError("Order not found or unavailable.");
                     return;
                 }
 
@@ -3211,7 +3504,7 @@ namespace TillersTillTheEnd
                 // Assign the driver first
                 if (!selectedOrder.AssignDriver(userID, targetTrip.tripID))
                 {
-                    Console.WriteLine("Unable to assign order.\n");
+                    ShowDriverError("Unable to assign order.");
                     return;
                 }
 
@@ -3220,9 +3513,7 @@ namespace TillersTillTheEnd
                 {
                     selectedOrder.RemoveDriverAssignment(userID, targetTrip.tripID);
 
-                    Console.WriteLine(
-                        "Unable to add order. Check the remaining vehicle capacity.\n"
-                    );
+                    ShowDriverError("Unable to add order. Check the remaining vehicle capacity.");
 
                     return;
                 }
@@ -3234,19 +3525,9 @@ namespace TillersTillTheEnd
                     nextTrip++;
                 }
 
-                Console.WriteLine("\nOrder successfully added to your trip!");
-                Console.ForegroundColor = ConsoleColor.Yellow;
-                Console.WriteLine("==============================");
-                Console.ResetColor();
-                Console.ForegroundColor = ConsoleColor.Cyan;
-                Console.WriteLine(selectedOrder.GetSummary());
-                Console.ResetColor();
-                Console.ForegroundColor = ConsoleColor.Cyan;
-                Console.WriteLine(currentTrip.GetSummary());
-                Console.ResetColor();
-                Console.ForegroundColor = ConsoleColor.Yellow;
-                Console.WriteLine("==============================\n");
-                Console.ResetColor();
+                ShowDriverSuccess("Order successfully added to your trip!");
+                ShowDriverCard(selectedOrder.GetSummary());
+                ShowDriverCard(currentTrip.GetSummary());
             }
 
             //ViewTripDetails Menu
@@ -3255,31 +3536,20 @@ namespace TillersTillTheEnd
                 while (true)
                 {
                     Console.Clear();
-                    ShowDriverSection("TRIP DETAILS");
-                    Console.ForegroundColor = ConsoleColor.Yellow;
-                    Console.WriteLine("===== YOUR TRIPS =====");
-                    Console.ResetColor();
+                    ShowDriverSection("TRIP DETAILS", "YOUR TRIPS");
 
                     if (tripList.Count == 0)
                     {
-                        Console.WriteLine("You currently have no trips.\n");
+                        ShowDriverInfo("You currently have no trips.");
                         return;
                     }
 
                     foreach (Trip trip in tripList)
                     {
-                        Console.ForegroundColor = ConsoleColor.Cyan;
-                        Console.WriteLine(trip.GetSummary());
-                        Console.ResetColor();
-                        Console.WriteLine("----------------------------");
+                        ShowDriverCard(trip.GetSummary());
                     }
 
-                    Console.ForegroundColor = ConsoleColor.Yellow;
-
-                    Console.WriteLine("======================");
-
-                    Console.ResetColor();
-                    Console.Write("Enter Trip ID to view details (or 0 to go back): ");
+                    ShowDriverPrompt("Enter Trip ID to view details (or 0 to go back): ");
 
                     string input = Console.ReadLine() ?? "";
 
@@ -3290,7 +3560,8 @@ namespace TillersTillTheEnd
 
                     if (!int.TryParse(input, out int selectedID))
                     {
-                        Console.WriteLine("Invalid Trip ID.\n");
+                        ShowDriverError("Invalid Trip ID.");
+                        Pause();
                         continue;
                     }
 
@@ -3300,65 +3571,58 @@ namespace TillersTillTheEnd
 
                     if (selectedTrip == null)
                     {
-                        Console.WriteLine("Trip not found.\n");
+                        ShowDriverError("Trip not found.");
+                        Pause();
                         continue;
                     }
 
                     while (true)
                     {
-                        Console.WriteLine("\n===== TRIP DETAILS =====");
-                        Console.ForegroundColor = ConsoleColor.Cyan;
-                        Console.WriteLine(selectedTrip.GetSummary());
-                        Console.ResetColor();
+                        Console.Clear();
+                        ShowDriverSection("TRIP DETAILS", "SELECTED TRIP");
+                        ShowDriverCard(selectedTrip.GetSummary());
 
-                        Console.WriteLine("\n===== ORDERS IN THIS TRIP =====");
+                        ShowDriverBoxTitle("ORDERS IN THIS TRIP");
 
                         List<Order> orders = selectedTrip.GetOrders();
 
                         if (orders.Count == 0)
                         {
-                            Console.WriteLine("There are no orders in this trip.");
+                            ShowDriverInfo("There are no orders in this trip.");
                         }
                         else
                         {
                             foreach (Order order in orders)
                             {
-                                Console.ForegroundColor = ConsoleColor.Cyan;
-                                Console.WriteLine(order.GetSummary());
-                                Console.ResetColor();
-                                Console.WriteLine("----------------------------");
+                                ShowDriverCard(order.GetSummary());
                             }
                         }
 
                         if (selectedTrip != currentTrip)
                         {
-                            Console.ForegroundColor = ConsoleColor.Yellow;
-                            Console.WriteLine("========================");
-                            Console.ResetColor();
-                            Console.WriteLine("1. Back");
-                            Console.Write("Choose an option: ");
+                            ShowDriverOptions("TRIP OPTIONS",
+                                "[0]  Go Back");
+                            Console.Write("  Choose an option: ");
 
                             string backChoice = Console.ReadLine() ?? "";
 
-                            if (backChoice == "1")
+                            if (backChoice == "0")
                             {
                                 return;
                             }
 
-                            Console.WriteLine("Invalid option.\n");
+                            Console.WriteLine();
+                            ShowDriverError("Invalid option. Please enter 0 to go back.");
+                            Pause();
                             continue;
                         }
 
-                        Console.ForegroundColor = ConsoleColor.Yellow;
-
-                        Console.WriteLine("========================");
-
-                        Console.ResetColor();
-                        Console.WriteLine("1. Remove Orders");
-                        Console.WriteLine("2. Start Trip");
-                        Console.WriteLine("3. End Trip");
-                        Console.WriteLine("4. Back");
-                        Console.Write("Choose an option: ");
+                        ShowDriverOptions("TRIP OPTIONS",
+                            "[1]  Remove Orders",
+                            "[2]  Start Trip",
+                            "[3]  End Trip",
+                            "[0]  Go Back");
+                        Console.Write("  Choose an option: ");
 
                         string choice = Console.ReadLine() ?? "";
                         Console.WriteLine();
@@ -3377,11 +3641,13 @@ namespace TillersTillTheEnd
                                 EndTrip();
                                 break;
 
-                            case "4":
+                            case "0":
                                 return;
 
                             default:
-                                Console.WriteLine("Invalid option. Please enter 1 to 3, or 0 to exit.\n");
+                                Console.ForegroundColor = ConsoleColor.Red;
+                                Console.WriteLine("Invalid option. Please enter 1 to 3, or 0 to go back.\n");
+                                Console.ResetColor();
                                 break;
                         }
                         Pause();
@@ -3392,11 +3658,11 @@ namespace TillersTillTheEnd
             public void RemoveOrders()
             {
                 Console.Clear();
-                ShowDriverSection("REMOVE ORDERS FROM TRIP");
+                ShowDriverSection("REMOVE ORDERS FROM TRIP", "SELECT AN ORDER TO REMOVE");
                 if (currentTrip == null ||
                     currentTrip.GetTripStatus() != "Preparing")
                 {
-                    Console.WriteLine("You currently have no preparing trip.\n");
+                    ShowDriverWarning("You currently have no preparing trip.");
                     return;
                 }
 
@@ -3404,25 +3670,16 @@ namespace TillersTillTheEnd
 
                 if (orders.Count == 0)
                 {
-                    Console.WriteLine("Your trip currently has no orders.\n");
+                    ShowDriverInfo("Your trip currently has no orders.");
                     return;
                 }
 
-                Console.ForegroundColor = ConsoleColor.Yellow;
-
-                Console.WriteLine("===== YOUR TRIP ORDERS =====");
-
-                Console.ResetColor();
-
                 foreach (Order order in orders)
                 {
-                    Console.ForegroundColor = ConsoleColor.Cyan;
-                    Console.WriteLine(order.GetSummary());
-                    Console.ResetColor();
-                    Console.WriteLine("----------------------------");
+                    ShowDriverCard(order.GetSummary());
                 }
 
-                Console.Write("Enter Order ID to remove (or 0 to go back): ");
+                ShowDriverPrompt("Enter Order ID to remove (or 0 to go back): ");
                 string input = Console.ReadLine() ?? "";
 
                 if (input.ToUpper() == "0")
@@ -3432,34 +3689,34 @@ namespace TillersTillTheEnd
 
                 if (!int.TryParse(input, out int selectedID))
                 {
-                    Console.WriteLine("Invalid Order ID.\n");
+                    ShowDriverError("Invalid Order ID.");
                     return;
                 }
 
                 if (currentTrip.RemoveOrder(selectedID))
                 {
-                    Console.WriteLine("\nOrder successfully removed from your trip!");
-                    Console.WriteLine("The order is now available for another Driver under your LGU.\n");
+                    ShowDriverSuccess("Order successfully removed from your trip!");
+                    ShowDriverInfo("The order is now available for another Driver under your LGU.");
                 }
                 else
                 {
-                    Console.WriteLine("Order not found or cannot be removed.\n");
+                    ShowDriverError("Order not found or cannot be removed.");
                 }
             }
             public void StartTrip()
             {
                 Console.Clear();
-                ShowDriverSection("START TRIP");
+                ShowDriverSection("START TRIP", "BEGIN YOUR DELIVERY");
                 if (currentTrip == null ||
                     currentTrip.GetTripStatus() != "Preparing")
                 {
-                    Console.WriteLine("You currently have no preparing trip.\n");
+                    ShowDriverWarning("You currently have no preparing trip.");
                     return;
                 }
 
                 if (currentTrip.GetOrders().Count == 0)
                 {
-                    Console.WriteLine("Your trip has no orders to start.\n");
+                    ShowDriverWarning("Your trip has no orders to start.");
                     return;
                 }
 
@@ -3467,7 +3724,7 @@ namespace TillersTillTheEnd
 
                 if (currentTrip.GetTripStatus() != "Ongoing")
                 {
-                    Console.WriteLine("Unable to start trip.\n");
+                    ShowDriverError("Unable to start trip.");
                     return;
                 }
 
@@ -3476,16 +3733,16 @@ namespace TillersTillTheEnd
                     order.SetOrderStatus("Ongoing");
                 }
 
-                Console.WriteLine("Trip successfully started!\n");
+                ShowDriverSuccess("Trip successfully started!");
             }
             public void EndTrip()
             {
                 Console.Clear();
-                ShowDriverSection("COMPLETE TRIP");
+                ShowDriverSection("COMPLETE TRIP", "FINISH YOUR DELIVERY");
                 if (currentTrip == null ||
                     currentTrip.GetTripStatus() != "Ongoing")
                 {
-                    Console.WriteLine("You currently have no ongoing trip.\n");
+                    ShowDriverWarning("You currently have no ongoing trip.");
                     return;
                 }
 
@@ -3509,10 +3766,10 @@ namespace TillersTillTheEnd
                     assignedVehicle = null;
                 }
 
-                Console.WriteLine("Trip successfully completed!");
-                Console.WriteLine("All orders have been marked as completed.");
-                Console.WriteLine($"{transactionsCreated} transaction(s) created.");
-                Console.WriteLine("Vehicle has been released.\n");
+                ShowDriverSuccess("Trip successfully completed!");
+                ShowDriverInfo("All orders have been marked as completed.");
+                ShowDriverInfo($"{transactionsCreated} transaction(s) created.");
+                ShowDriverInfo("Vehicle has been released.\n");
 
                 currentTrip = null;
             }
@@ -4014,119 +4271,108 @@ namespace TillersTillTheEnd
         {
             LGURepository.Initialize();
 
-            IReadOnlyList<LGU> lguList = LGURepository.GetLGUs();
-
-            if (lguList.Count == 0)
-            {
-                Console.WriteLine("No LGUs found.");
-                Pause();
-                return;
-            }
-
-            LGU lguTest = lguList[0];
-
-            Harvester harvesterTest = new Harvester(
-                1,
-                "Test Harvester",
-                "09123456988",
-                "testharvester@email.com",
-                "password2",
-                "Big Farm",
-                "harvester"
-            );
-
-            Driver driverTest = new Driver(
-                2,
-                "Test Driver",
-                "09123456789",
-                "testdriver@email.com",
-                "password",
-                "DL123456",
-                lguTest.GetUserID(),
-                "driver"
-            );
-            harvesterTest.HarvesterMenu();
-            lguTest.LGUMenu();
-            driverTest.DriverMenu();
-            lguTest.LGUMenu();
-            harvesterTest.HarvesterMenu();
-
-            /*
             while (true)
             {
                 Console.Clear();
-                Console.WriteLine("===== TILLERS TILL THE END =====");
-                Console.WriteLine("1. Log In");
-                Console.WriteLine("2. Register");
-                Console.WriteLine("3. Exit");
-                Console.WriteLine("================================");
-                Console.Write("Choose an option: ");
 
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                Console.WriteLine("╔═════════════════════════════════════════════════════════════════════╗");
+                Console.WriteLine("║                           CORNERSTONE                               ║");
+                Console.WriteLine("╠═════════════════════════════════════════════════════════════════════╣");
+                Console.WriteLine("║                                                                     ║");
+                Console.WriteLine(@"║              _________                  _________                   ║");
+                Console.WriteLine(@"║             /         \                /         \                  ║");
+                Console.WriteLine(@"║            /  _____    \______________/   _____   \                 ║");
+                Console.WriteLine(@"║           |  |     |   |    FRESH   |  |     |  |                   ║");
+                Console.WriteLine(@"║           |  |_____|   |   PRODUCE      |  |_____|  |               ║");
+                Console.WriteLine(@"║           |____________|________________|__________|                ║");
+                Console.WriteLine(@"║                 ||                              ||                  ║");
+                Console.WriteLine(@"║                /  \                            /  \                 ║");
+                Console.WriteLine(@"║               (____)                          (____)                ║");
+                Console.WriteLine("║                                                                     ║");
+                Console.WriteLine("╠═════════════════════════════════════════════════════════════════════╣");
+                Console.ResetColor();
+
+                Console.ForegroundColor = ConsoleColor.Cyan;
+                Console.WriteLine("║                         WELCOME TO THE SYSTEM                       ║");
+                Console.WriteLine("║                                                                     ║");
+                Console.WriteLine("║  [1]  Log In                                                        ║");
+                Console.WriteLine("║  [2]  Register                                                      ║");
+                Console.WriteLine("║  [0]  Exit Program                                                  ║");
+                Console.ResetColor();
+
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                Console.WriteLine("╚═════════════════════════════════════════════════════════════════════╝");
+                Console.ResetColor();
+
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                Console.Write("  > Choose an option: ");
+                Console.ResetColor();
                 string choice = Console.ReadLine() ?? "";
-                Console.WriteLine();
 
                 switch (choice)
                 {
                     case "1":
-                        // Login returns the actual Harvester, LGU, or Driver object.
                         User loggedInUser = User.Login();
 
                         if (loggedInUser == null)
                         {
-                            // The user chose to go back from the login screen.
                             break;
                         }
 
                         Console.Clear();
 
-                        // Open the menu that matches the logged-in user's role.
                         switch (loggedInUser.GetRole().ToLower())
                         {
                             case "harvester":
                                 Harvester harvesterUser = loggedInUser as Harvester;
-
                                 if (harvesterUser != null)
                                 {
                                     harvesterUser.HarvesterMenu();
                                 }
                                 else
                                 {
+                                    Console.ForegroundColor = ConsoleColor.Red;
                                     Console.WriteLine("Unable to open the Harvester menu.");
+                                    Console.ResetColor();
                                 }
                                 break;
 
                             case "lgu":
                                 LGU lguUser = loggedInUser as LGU;
-
                                 if (lguUser != null)
                                 {
                                     lguUser.LGUMenu();
                                 }
                                 else
                                 {
+                                    Console.ForegroundColor = ConsoleColor.Red;
                                     Console.WriteLine("Unable to open the LGU menu.");
+                                    Console.ResetColor();
                                 }
                                 break;
 
                             case "driver":
                                 Driver driverUser = loggedInUser as Driver;
-
                                 if (driverUser != null)
                                 {
                                     driverUser.DriverMenu();
                                 }
                                 else
                                 {
+                                    Console.ForegroundColor = ConsoleColor.Red;
                                     Console.WriteLine("Unable to open the Driver menu.");
+                                    Console.ResetColor();
                                 }
                                 break;
 
                             default:
+                                Console.ForegroundColor = ConsoleColor.Red;
                                 Console.WriteLine("Your account has an unrecognized role.");
+                                Console.ResetColor();
                                 break;
                         }
 
-                        // Each role menu returns here when the user chooses Exit.
                         loggedInUser.Logout();
                         Pause();
                         break;
@@ -4135,18 +4381,27 @@ namespace TillersTillTheEnd
                         User.Registration();
                         break;
 
-                    case "3":
+                    case "0":
                         Console.Clear();
-                        Console.WriteLine("Thank you for using Tillers Till the End.");
+                        Console.ForegroundColor = ConsoleColor.Green;
+                        Console.WriteLine("╔═════════════════════════════════════════════════════════════════════╗");
+                        Console.WriteLine("║                                                                     ║");
+                        Console.WriteLine("║                    THANK YOU FOR USING CORNERSTONE                  ║");
+                        Console.WriteLine("║                                                                     ║");
+                        Console.WriteLine("║                      KEEPING EVERYONE CONNECTED                     ║");
+                        Console.WriteLine("║                                                                     ║");
+                        Console.WriteLine("╚═════════════════════════════════════════════════════════════════════╝");
+                        Console.ResetColor();
                         return;
 
                     default:
-                        Console.WriteLine("Invalid option. Please enter 1, 2, or 3.");
+                        Console.ForegroundColor = ConsoleColor.Red;
+                        Console.WriteLine("\n  [!] Invalid option. Please enter 1, 2, or 0.");
+                        Console.ResetColor();
                         Pause();
                         break;
                 }
-            }*/
+            }
         }
     }
 }
-
