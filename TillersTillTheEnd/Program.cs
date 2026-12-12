@@ -351,8 +351,8 @@ namespace Cornerstone
                     return;
                 }
 
-                //screen 2: role selection (same header style, redrawn on a wrong choice so errors never pile up)
-                string[] roleOptions = { "[1]  Harvester", "[2]  LGU", "[3]  Driver", "[0]  Cancel" };
+                //screen 2: role selection (Harvester or Driver only, LGU accounts are pre-existing)
+                string[] roleOptions = { "[1]  Harvester", "[2]  Driver", "[0]  Cancel" };
                 string role = "";
                 string roleError = "";
 
@@ -388,10 +388,6 @@ namespace Cornerstone
                     }
                     else if (roleChoice == "2")
                     {
-                        role = "LGU";
-                    }
-                    else if (roleChoice == "3")
-                    {
                         role = "Driver";
                     }
                     else if (roleChoice == "0")
@@ -401,14 +397,13 @@ namespace Cornerstone
                     }
                     else
                     {
-                        roleError = "Invalid option. Please enter 1 to 3, or 0 to cancel.";
+                        roleError = "Invalid option. Please enter 1 or 2, or 0 to cancel.";
                     }
                 }
 
                 //screen 3: extra information that each role's constructor needs
                 //Harvester: info1 = produce location
                 //Driver:    info1 = driver license, info2 = ID of the LGU the driver works under
-                //LGU:       info1 = PSGC code, info2 = LGU location
                 string info1 = "";
                 string info2 = "";
 
@@ -425,13 +420,14 @@ namespace Cornerstone
                 }
                 else if (role == "Driver")
                 {
+                    //the existing LGUs come from LGURepository (loaded from LGUs.txt)
                     IReadOnlyList<LGU> lguList = LGURepository.GetLGUs();
 
                     if (lguList.Count == 0)
                     {
                         RegistrationCancelled(
-                            "There are no LGUs yet. A Driver must work under an LGU.",
-                            "Please register an LGU first.",
+                            "There are no LGUs in the system. A Driver must work under an LGU.",
+                            "Please contact the system administrator.",
                             "Nothing was saved.");
                         return;
                     }
@@ -494,85 +490,42 @@ namespace Cornerstone
 
                     EndField(idRow, 1);
                 }
-                else
-                {
-                    info1 = ReadRequiredText("Enter PSGC Code: ");
-                    if (info1 == null)
-                    {
-                        RegistrationCancelled();
-                        return;
-                    }
-
-                    info2 = ReadRequiredText("Enter LGU Location (city or municipality): ");
-                    if (info2 == null)
-                    {
-                        RegistrationCancelled();
-                        return;
-                    }
-                }
 
                 try
                 {
-                    string savedMessage;
+                    //Harvester and Driver accounts are saved in users.txt
+                    int nextId = 1;
 
-                    if (role == "LGU")
+                    if (File.Exists(UsersFilePath))
                     {
-                        //LGU accounts are saved in LGUs.txt, the file LGURepository already loads
-                        int nextLguId = 1;
-
-                        foreach (LGU lgu in LGURepository.GetLGUs())
+                        foreach (string line in File.ReadAllLines(UsersFilePath))
                         {
-                            if (lgu.GetUserID() >= nextLguId)
+                            if (string.IsNullOrWhiteSpace(line))
                             {
-                                nextLguId = lgu.GetUserID() + 1;
+                                continue;
+                            }
+
+                            string firstPart = line.Split('|')[0];
+                            if (int.TryParse(firstPart, out int currentId) && currentId >= nextId)
+                            {
+                                nextId = currentId + 1;
                             }
                         }
-
-                        string lineToSaveNewLGU = $"{nextLguId},{name},{contactNumber},{email},{password},{info1},{info2},{role}{Environment.NewLine}";
-                        File.AppendAllText(LGUsFilePath, lineToSaveNewLGU);
-
-                        //load the new LGU into LGURepository so it can be used right away
-                        ReloadLGUsKeepVehicles();
-
-                        savedMessage = $"Registered '{name}' (ID: {nextLguId}) and saved.";
                     }
-                    else
+
+                    string lineToSaveNewLogin = $"{nextId}|{role}|{name}|{contactNumber}|{email}|{password}|{info1}";
+
+                    if (role == "Driver")
                     {
-                        int nextId = 1;
-
-                        if (File.Exists(UsersFilePath))
-                        {
-                            foreach (string line in File.ReadAllLines(UsersFilePath))
-                            {
-                                if (string.IsNullOrWhiteSpace(line))
-                                {
-                                    continue;
-                                }
-
-                                string firstPart = line.Split('|')[0];
-                                if (int.TryParse(firstPart, out int currentId) && currentId >= nextId)
-                                {
-                                    nextId = currentId + 1;
-                                }
-                            }
-                        }
-
-                        string lineToSaveNewLogin = $"{nextId}|{role}|{name}|{contactNumber}|{email}|{password}|{info1}";
-
-                        if (role == "Driver")
-                        {
-                            lineToSaveNewLogin += "|" + info2;
-                        }
-
-                        lineToSaveNewLogin += Environment.NewLine;
-                        File.AppendAllText(UsersFilePath, lineToSaveNewLogin);
-
-                        savedMessage = $"Registered '{name}' (ID: {nextId}) and saved.";
+                        lineToSaveNewLogin += "|" + info2;
                     }
+
+                    lineToSaveNewLogin += Environment.NewLine;
+                    File.AppendAllText(UsersFilePath, lineToSaveNewLogin);
 
                     Console.Clear();
                     AuthBox(ConsoleColor.Green, "[ REGISTRATION SUCCESSFUL ]",
-                        savedMessage,
+                        $"Registered '{name}' (ID: {nextId}) and saved.",
                         "You can now log in using your email and password.");
                 }
                 catch (Exception e)
